@@ -95,7 +95,7 @@ func (m *Model) waterfallKey(msg tea.KeyPressMsg) tea.Cmd {
 			pretty.Reset()
 			pretty.WriteString(s.SpanID)
 		}
-		return tea.Batch(tea.SetClipboard(pretty.String()), app.Notify(app.LevelInfo, "span copied to the clipboard"))
+		return app.Copy(pretty.String(), "span")
 	case key.Matches(msg, k.UTC):
 		m.utc = !m.utc
 	}

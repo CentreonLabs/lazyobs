@@ -54,7 +54,7 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	case key.Matches(msg, k.Copy):
 		if len(m.items) > 0 {
-			return tea.Batch(tea.SetClipboard(m.items[m.cursor].ID()), app.Notify(app.LevelInfo, "trace ID copied"))
+			return app.Copy(m.items[m.cursor].ID(), "trace ID")
 		}
 	case key.Matches(msg, k.UTC):
 		m.utc = !m.utc

@@ -10,6 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/CentreonLabs/lazyobs/internal/app"
 )
 
 // cmdTimeout bounds how long a command may run; longer ones (timers such as
@@ -25,6 +27,7 @@ type Driver struct {
 // New starts m: it runs Init and sends a window size.
 func New(t testing.TB, m tea.Model, width, height int) *Driver {
 	t.Helper()
+	app.DisableSystemClipboard() // copies only reach the (absent) terminal
 	d := &Driver{t: t, Model: m}
 	d.Run(m.Init())
 	d.Send(tea.WindowSizeMsg{Width: width, Height: height})
