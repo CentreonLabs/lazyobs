@@ -72,3 +72,51 @@ func minTime(a, b time.Time) time.Time {
 	}
 	return b
 }
+
+// Follow keeps sending the demo data as time passes, like a live source:
+// every interval it sends the seconds elapsed since o.From, until the until
+// time (excluded) or the end of ctx. now and sleep are injected for tests;
+// nil uses the clock and a timer.
+func Follow(ctx context.Context, o Options, interval time.Duration, until time.Time,
+	now func() time.Time, sleep func(context.Context, time.Duration) error,
+) (Totals, error) {
+	if now == nil {
+		now = time.Now
+	}
+	if sleep == nil {
+		sleep = sleepCtx
+	}
+	var tot Totals
+	from := o.From.Truncate(time.Second)
+	for from.Before(until) {
+		to := minTime(now().Truncate(time.Second), until)
+		if to.After(from) {
+			batch := o
+			batch.From, batch.To = from, to
+			t, err := Run(ctx, batch)
+			tot.Logs, tot.Traces, tot.Spans = tot.Logs+t.Logs, tot.Traces+t.Traces, tot.Spans+t.Spans
+			if err != nil {
+				return tot, err
+			}
+			from = to
+		}
+		if !from.Before(until) {
+			break
+		}
+		if err := sleep(ctx, interval); err != nil {
+			return tot, err
+		}
+	}
+	return tot, nil
+}
+
+func sleepCtx(ctx context.Context, d time.Duration) error {
+	t := time.NewTimer(d)
+	defer t.Stop()
+	select {
+	case <-t.C:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}

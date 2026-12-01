@@ -232,8 +232,10 @@ pre-release). `make dist VERSION=vX.Y.Z` builds the same archives locally.
 
 To fill a test organization with the demo data (linked logs and traces),
 `make seed SINCE=2h` sends it through the OTLP ingestion endpoint with the
-token of the current context. Ingested data cannot be deleted: it stays until
-the end of the retention period.
+token of the current context. `go run ./cmd/lazyobs-seed --follow --until 18:00`
+then keeps sending new data every 10 seconds, so that recent ranges and live
+mode have something to show during a demo. Ingested data cannot be deleted: it
+stays until the end of the retention period.
 
 ## License
 
