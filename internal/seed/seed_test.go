@@ -3,6 +3,7 @@ package seed
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -163,4 +164,47 @@ func marshal(t *testing.T, v any) string {
 		t.Fatal(err)
 	}
 	return string(b)
+}
+
+func TestFollowSendsElapsedSecondsUntilTheEnd(t *testing.T) {
+	start := time.Unix(1795600000, 0)
+	clock := start
+	var rec recorder
+	var sleeps int
+	sleep := func(context.Context, time.Duration) error {
+		sleeps++
+		clock = clock.Add(10*time.Second + 300*time.Millisecond)
+		return nil
+	}
+	until := start.Add(35 * time.Second)
+	tot, err := Follow(t.Context(), Options{Seed: 7, From: start, Batch: time.Minute, Exporter: &rec},
+		10*time.Second, until, func() time.Time { return clock }, sleep)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// 0 s: nothing yet; then 10, 20, 30 s; the last batch stops at until.
+	if sleeps != 4 {
+		t.Errorf("sleeps = %d", sleeps)
+	}
+	// The batches cover [start, until) exactly once: same totals as one run.
+	var once recorder
+	want, err := Run(t.Context(), Options{Seed: 7, From: start, To: until, Batch: time.Hour, Exporter: &once})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if tot != want {
+		t.Errorf("follow sent %+v, a single run %+v", tot, want)
+	}
+}
+
+func TestFollowStopsWithTheContext(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	start := time.Unix(1795600000, 0)
+	var rec recorder
+	_, err := Follow(ctx, Options{Seed: 7, From: start, Batch: time.Minute, Exporter: &rec}, time.Second, start.Add(time.Hour),
+		func() time.Time { return start.Add(5 * time.Second) },
+		func(ctx context.Context, _ time.Duration) error { cancel(); return ctx.Err() })
+	if !errors.Is(err, context.Canceled) || len(rec.logs) != 1 {
+		t.Errorf("err = %v, %d batches", err, len(rec.logs))
+	}
 }
