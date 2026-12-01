@@ -14,6 +14,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/CentreonLabs/lazyobs/internal/ui/draw"
 	"github.com/CentreonLabs/lazyobs/internal/ui/keys"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 )
@@ -117,13 +118,19 @@ type Model struct {
 
 	splash     func(width, height int) string // startup screen, nil once dismissed
 	splashTime time.Duration
+
+	// Errors are shown in full in a popup until a key press. An error that
+	// comes back by itself (live mode, refreshes) after its popup was closed
+	// only goes to the status bar, until the user does something again.
+	popup     []string
+	dismissed map[string]bool
 }
 
 type splashDoneMsg struct{}
 
 // New returns the root model. The first tab with a view is active.
 func New(context string, th *theme.Theme, tabs ...Tab) *Model {
-	m := &Model{tabs: tabs, context: context, theme: th, keys: keys.DefaultGlobal(), help: help.New()}
+	m := &Model{tabs: tabs, context: context, theme: th, keys: keys.DefaultGlobal(), help: help.New(), dismissed: map[string]bool{}}
 	m.help.Styles = help.DefaultStyles(th.Dark)
 	for i, t := range tabs {
 		if t.View != nil {
@@ -164,6 +171,13 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if cmd, handled := m.updateSplash(msg); handled {
 		return m, cmd
 	}
+	if cmd, handled := m.updatePopup(msg); handled {
+		return m, cmd
+	}
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.MouseClickMsg:
+		clear(m.dismissed) // errors following an action of the user show again
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -185,6 +199,9 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, Notify(LevelWarn, "%s are not available", strings.ToLower(msg.Signal))
 
 	case NotifyMsg:
+		if msg.Level == LevelError {
+			m.addPopup(msg.Text)
+		}
 		m.noticeID++
 		m.notice = msg
 		id := m.noticeID
@@ -262,6 +279,50 @@ func (m *Model) updateSplash(msg tea.Msg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	return nil, false
+}
+
+// addPopup shows an error in the popup, unless it is already there or came
+// back by itself since its popup was closed.
+func (m *Model) addPopup(text string) {
+	if m.dismissed[text] {
+		return
+	}
+	for _, e := range m.popup {
+		if e == text {
+			return
+		}
+	}
+	m.popup = append(m.popup, text)
+}
+
+// updatePopup closes the error popup on a key press or a click, which do
+// nothing else: y copies the errors first, ctrl+c still quits.
+func (m *Model) updatePopup(msg tea.Msg) (tea.Cmd, bool) {
+	if len(m.popup) == 0 {
+		return nil, false
+	}
+	var cmd tea.Cmd
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		switch {
+		case key.Matches(msg, m.keys.ForceQ):
+			return tea.Quit, true
+		case msg.String() == "y":
+			what := "error"
+			if len(m.popup) > 1 {
+				what = "errors"
+			}
+			cmd = Copy(strings.Join(m.popup, "\n\n"), what)
+		}
+	case tea.MouseClickMsg:
+	default:
+		return nil, false
+	}
+	for _, e := range m.popup {
+		m.dismissed[e] = true
+	}
+	m.popup = nil
+	return cmd, true
 }
 
 func (m *Model) broadcast(msg tea.Msg) tea.Cmd {
@@ -393,7 +454,41 @@ func (m *Model) render() string {
 		body = v.View(m.width, bodyHeight)
 	}
 	body = lipgloss.NewStyle().Width(m.width).Height(bodyHeight).MaxHeight(bodyHeight).Render(body)
-	return lipgloss.JoinVertical(lipgloss.Left, header, body, status)
+	screen := lipgloss.JoinVertical(lipgloss.Left, header, body, status)
+	if len(m.popup) > 0 {
+		lines := strings.Split(screen, "\n")
+		box := m.renderPopup()
+		x := max((m.width-ansi.StringWidth(box[0]))/2, 0)
+		y := max((m.height-len(box))/2, 0)
+		draw.Overlay(lines, box, x, y)
+		screen = strings.Join(lines, "\n")
+	}
+	return screen
+}
+
+// renderPopup draws the pending errors in a box, at most 100 cells wide.
+func (m *Model) renderPopup() []string {
+	t := m.theme
+	width := max(min(m.width-6, 100), 20)
+	title := "Error"
+	if len(m.popup) > 1 {
+		title = fmt.Sprintf("%d errors", len(m.popup))
+	}
+	rows := []string{t.ErrorText.Bold(true).Render("✗ " + title), ""}
+	for i, e := range m.popup {
+		if i > 0 {
+			rows = append(rows, "")
+		}
+		wrapped := lipgloss.NewStyle().Width(width).Render(e)
+		for _, l := range strings.Split(wrapped, "\n") {
+			rows = append(rows, strings.TrimRight(l, " "))
+		}
+	}
+	rows = append(rows, "", t.Key.Render("y")+t.Dim.Render(" copy · any other key to close"))
+	if limit := m.height - 2; len(rows) > limit && limit > 3 { // keep the footer
+		rows = append(rows[:limit-2], t.Dim.Render("…"), rows[len(rows)-1])
+	}
+	return draw.Boxed(rows, lipgloss.NewStyle().Foreground(t.Error))
 }
 
 func (m *Model) renderHeader() string {

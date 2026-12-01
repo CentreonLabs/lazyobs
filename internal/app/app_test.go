@@ -259,3 +259,53 @@ func TestSplashEndsByItself(t *testing.T) {
 		t.Errorf("splash still shown or logs not loaded:\n%s", s)
 	}
 }
+
+func TestErrorsShowInFullInAPopup(t *testing.T) {
+	d := start(t, 100, 30, logsview.Options{})
+	long := `search failed: 502 Bad Gateway: {"message":"failed to parse query \"service_name:(checkout OR\": unexpected end of input at position 27"} — the query may be invalid`
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: long})
+	s := d.Screen()
+	flat := strings.Join(strings.Fields(s), " ")
+	if !strings.Contains(s, "✗ Error") || !strings.Contains(s, "any other key to close") || !strings.Contains(flat, "unexpected end of input at position 27") {
+		t.Fatalf("popup should show the whole error:\n%s", s)
+	}
+	d.Keys("2") // closes the popup, does not switch signal
+	root := d.Model.(*app.Model)
+	if s := d.Screen(); strings.Contains(s, "any other key") || root.Active() != 0 {
+		t.Errorf("active = %d:\n%s", root.Active(), s)
+	}
+	// The same error coming back by itself (live mode): status bar only.
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: long})
+	if s := d.Screen(); strings.Contains(s, "any other key") || !strings.Contains(s, "✗ search failed") {
+		t.Errorf("a repeated error should only reach the status bar:\n%s", s)
+	}
+	// After an action of the user (here running the search again), it shows.
+	d.Keys("r")
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: long})
+	if s := d.Screen(); !strings.Contains(s, "any other key") {
+		t.Errorf("an error following a key press should pop up again:\n%s", s)
+	}
+	d.Keys("esc")
+	// Other errors stack; warnings never pop up.
+	d.Send(app.NotifyMsg{Level: app.LevelWarn, Text: "just a warning"})
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: "first"})
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: "second"})
+	if s := d.Screen(); !strings.Contains(s, "2 errors") || strings.Contains(s, "│ just a warning") {
+		t.Errorf("two errors expected in the popup:\n%s", s)
+	}
+	dump(t, d)
+	d.Click(1, 1, tea.MouseLeft, 0)
+	if s := d.Screen(); strings.Contains(s, "any other key") {
+		t.Errorf("a click closes the popup:\n%s", s)
+	}
+}
+
+func TestErrorPopupCopiesTheErrors(t *testing.T) {
+	d := start(t, 100, 30, logsview.Options{})
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: "first failure"})
+	d.Send(app.NotifyMsg{Level: app.LevelError, Text: "second failure"})
+	d.Keys("y")
+	if s := d.Screen(); strings.Contains(s, "any other key") || !strings.Contains(s, "errors copied to the clipboard") {
+		t.Errorf("y should copy the errors and close the popup:\n%s", s)
+	}
+}

@@ -4,6 +4,7 @@ package logsview
 
 import (
 	"context"
+	"strings"
 	"sync/atomic"
 	"time"
 
@@ -424,6 +425,9 @@ func (m *Model) onPage(msg pageMsg) tea.Cmd {
 	first := len(m.records) == 0
 	if msg.err != nil {
 		m.err = msg.err
+		if q := strings.TrimSpace(m.query); q != "" && q != "*" {
+			return app.Notify(app.LevelError, "search failed for the query %s: %v", q, msg.err)
+		}
 		return app.Notify(app.LevelError, "search failed: %v", msg.err)
 	}
 	m.elapsed = msg.elapsed
