@@ -49,10 +49,10 @@ func (m *Model) handleKey(msg tea.KeyPressMsg) tea.Cmd {
 	case key.Matches(msg, k.Copy):
 		a := m.Selected()
 		if e, ok := m.details[detailKey(a)]; ok && !e.loading && len(e.details.Queries) > 0 {
-			return tea.Batch(tea.SetClipboard(e.details.Queries[0].Text), app.Notify(app.LevelInfo, "query copied"))
+			return app.Copy(e.details.Queries[0].Text, "query")
 		}
 		if a.Rule.ID != "" {
-			return tea.Batch(tea.SetClipboard(a.Rule.ID), app.Notify(app.LevelInfo, "rule ID copied"))
+			return app.Copy(a.Rule.ID, "rule ID")
 		}
 	case key.Matches(msg, k.UTC):
 		m.utc = !m.utc

@@ -258,7 +258,7 @@ func (m *Model) copySelected() tea.Cmd {
 		buf.Reset()
 		buf.WriteString(r.Body)
 	}
-	return tea.Batch(tea.SetClipboard(buf.String()), app.Notify(app.LevelInfo, "log copied to the clipboard"))
+	return app.Copy(buf.String(), "log")
 }
 
 func rangeInputValue(r obs.TimeRange, loc *time.Location) string {
