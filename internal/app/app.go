@@ -116,10 +116,12 @@ type Model struct {
 	signalHits [][2]int  // header columns [from, to) of each signal tab
 	startup    []tea.Cmd // notifications queued before the program starts
 
-	logo       string                         // drawn before the name in the header
-	tabTitle   string                         // last sent to the terminal
-	splash     func(width, height int) string // startup screen, nil once dismissed
-	splashTime time.Duration
+	logo        string                                                // drawn before the name in the header
+	tabTitle    string                                                // last sent to the terminal
+	splash      func(width, height int, elapsed time.Duration) string // startup screen, nil once dismissed
+	splashTime  time.Duration
+	splashFrame time.Duration // redraw period of an animated splash, 0 when still
+	splashAt    time.Duration // elapsed time drawn
 
 	// Errors are shown in full in a popup until a key press. An error that
 	// comes back by itself (live mode, refreshes) after its popup was closed
@@ -128,7 +130,10 @@ type Model struct {
 	dismissed map[string]bool
 }
 
-type splashDoneMsg struct{}
+type (
+	splashDoneMsg  struct{}
+	splashFrameMsg struct{}
+)
 
 // New returns the root model. The first tab with a view is active.
 func New(context string, th *theme.Theme, tabs ...Tab) *Model {
@@ -153,9 +158,15 @@ func (m *Model) Notify(level Level, format string, args ...any) {
 func (m *Model) SetLogo(logo string) { m.logo = logo }
 
 // SetSplash shows a startup screen drawn by render over the whole terminal
-// for d, or until a key press or a click. Views load meanwhile.
-func (m *Model) SetSplash(render func(width, height int) string, d time.Duration) {
-	m.splash, m.splashTime = render, d
+// for d, or until a key press or a click. Views load meanwhile. A positive
+// frame animates it: render is called again every frame with the time
+// elapsed since the start.
+func (m *Model) SetSplash(render func(width, height int, elapsed time.Duration) string, d, frame time.Duration) {
+	m.splash, m.splashTime, m.splashFrame = render, d, frame
+}
+
+func (m *Model) nextSplashFrame() tea.Cmd {
+	return tea.Tick(m.splashFrame, func(time.Time) tea.Msg { return splashFrameMsg{} })
 }
 
 // Init implements tea.Model.
@@ -163,6 +174,9 @@ func (m *Model) Init() tea.Cmd {
 	cmds := append([]tea.Cmd{tea.RequestBackgroundColor}, m.startup...)
 	if m.splash != nil {
 		cmds = append(cmds, tea.Tick(m.splashTime, func(time.Time) tea.Msg { return splashDoneMsg{} }))
+		if m.splashFrame > 0 {
+			cmds = append(cmds, m.nextSplashFrame())
+		}
 	}
 	for _, t := range m.tabs {
 		if t.View != nil {
@@ -288,6 +302,13 @@ func (m *Model) updateSplash(msg tea.Msg) (tea.Cmd, bool) {
 	switch msg := msg.(type) {
 	case splashDoneMsg:
 		m.splash = nil
+		return nil, true
+	case splashFrameMsg:
+		// Frames count the time, so the animation does not skip when slow.
+		m.splashAt += m.splashFrame
+		if m.splashAt < m.splashTime {
+			return m.nextSplashFrame(), true
+		}
 		return nil, true
 	case tea.MouseClickMsg:
 		m.splash = nil
@@ -477,7 +498,7 @@ func (m *Model) render() string {
 		return "" // wait for the first WindowSizeMsg
 	}
 	if m.splash != nil {
-		return m.splash(m.width, m.height)
+		return m.splash(m.width, m.height, m.splashAt)
 	}
 	header := m.renderHeader()
 	status := m.renderStatus()

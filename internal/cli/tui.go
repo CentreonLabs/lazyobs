@@ -186,7 +186,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		root.SetLogo(logoGlyphs)
 	}
 	if !opts.noSplash {
-		root.SetSplash(func(w, h int) string { return splash.View(th, w, h, version.Version) }, splashTime)
+		root.SetSplash(func(w, h int, _ time.Duration) string { return splash.View(th, w, h, version.Version) }, splashTime, 0)
 	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)
