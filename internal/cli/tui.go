@@ -18,20 +18,26 @@ import (
 	"github.com/CentreonLabs/lazyobs/internal/session"
 	"github.com/CentreonLabs/lazyobs/internal/source/fake"
 	"github.com/CentreonLabs/lazyobs/internal/source/remote"
+	"github.com/CentreonLabs/lazyobs/internal/ui/splash"
 	"github.com/CentreonLabs/lazyobs/internal/ui/tabset"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/alertsview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/logsview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/tracesview"
+	"github.com/CentreonLabs/lazyobs/internal/version"
 )
 
 // tuiOptions are the flags of the root command.
 type tuiOptions struct {
-	demo  bool
-	fresh bool // ignore the saved session
-	query string
-	rng   string
+	demo     bool
+	fresh    bool // ignore the saved session
+	noSplash bool
+	query    string
+	rng      string
 }
+
+// splashTime is how long the logo shows at startup, unless a key is pressed.
+const splashTime = 3500 * time.Millisecond
 
 // logSource is what the logs view needs from a backend.
 type logSource interface {
@@ -158,6 +164,9 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
+	if !opts.noSplash {
+		root.SetSplash(func(w, h int) string { return splash.View(th, w, h, version.Version) }, splashTime)
+	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)
 	}

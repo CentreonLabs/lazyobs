@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -225,5 +226,36 @@ func TestClickSignalTabs(t *testing.T) {
 	d.Click(x+1, 0, tea.MouseLeft, 0)
 	if root.Active() != 0 || !strings.Contains(d.Screen(), "metrics are not available yet") {
 		t.Fatal("an unavailable signal must say so")
+	}
+}
+
+func startWithSplash(t *testing.T, d time.Duration) *uitest.Driver {
+	t.Helper()
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("demo · my-org", th,
+		app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+		app.Tab{Title: "Traces", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+	)
+	root.SetSplash(func(w, h int) string { return fmt.Sprintf("splash %dx%d", w, h) }, d)
+	return uitest.New(t, root, 100, 20)
+}
+
+func TestSplashCoversTheScreenUntilAKeyPress(t *testing.T) {
+	d := startWithSplash(t, time.Hour)
+	if s := d.Screen(); !strings.HasPrefix(s, "splash 100x20") {
+		t.Fatalf("splash not shown over the whole screen:\n%s", s)
+	}
+	d.Keys("2") // only dismisses the splash
+	root := d.Model.(*app.Model)
+	if s := d.Screen(); strings.Contains(s, "splash") || !strings.Contains(s, "1 Logs") || root.Active() != 0 {
+		t.Errorf("active = %d, screen:\n%s", root.Active(), s)
+	}
+}
+
+func TestSplashEndsByItself(t *testing.T) {
+	d := startWithSplash(t, time.Millisecond)
+	if s := d.Screen(); strings.Contains(s, "splash") || !strings.Contains(s, "TIME") {
+		t.Errorf("splash still shown or logs not loaded:\n%s", s)
 	}
 }
