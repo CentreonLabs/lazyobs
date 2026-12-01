@@ -114,7 +114,12 @@ type Model struct {
 
 	signalHits [][2]int  // header columns [from, to) of each signal tab
 	startup    []tea.Cmd // notifications queued before the program starts
+
+	splash     func(width, height int) string // startup screen, nil once dismissed
+	splashTime time.Duration
 }
+
+type splashDoneMsg struct{}
 
 // New returns the root model. The first tab with a view is active.
 func New(context string, th *theme.Theme, tabs ...Tab) *Model {
@@ -134,9 +139,18 @@ func (m *Model) Notify(level Level, format string, args ...any) {
 	m.startup = append(m.startup, Notify(level, format, args...))
 }
 
+// SetSplash shows a startup screen drawn by render over the whole terminal
+// for d, or until a key press or a click. Views load meanwhile.
+func (m *Model) SetSplash(render func(width, height int) string, d time.Duration) {
+	m.splash, m.splashTime = render, d
+}
+
 // Init implements tea.Model.
 func (m *Model) Init() tea.Cmd {
 	cmds := append([]tea.Cmd{tea.RequestBackgroundColor}, m.startup...)
+	if m.splash != nil {
+		cmds = append(cmds, tea.Tick(m.splashTime, func(time.Time) tea.Msg { return splashDoneMsg{} }))
+	}
 	for _, t := range m.tabs {
 		if t.View != nil {
 			cmds = append(cmds, t.View.Init())
@@ -147,6 +161,9 @@ func (m *Model) Init() tea.Cmd {
 
 // Update implements tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	if cmd, handled := m.updateSplash(msg); handled {
+		return m, cmd
+	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
@@ -222,6 +239,29 @@ func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	// Other messages (async results, ticks) go to every view: a background
 	// tab may still have requests in flight.
 	return m, m.broadcast(msg)
+}
+
+// updateSplash hides the splash screen at its end or on the first key press
+// or click, which does nothing else (but ctrl+c still quits).
+func (m *Model) updateSplash(msg tea.Msg) (tea.Cmd, bool) {
+	if m.splash == nil {
+		return nil, false
+	}
+	switch msg := msg.(type) {
+	case splashDoneMsg:
+		m.splash = nil
+		return nil, true
+	case tea.MouseClickMsg:
+		m.splash = nil
+		return nil, true
+	case tea.KeyPressMsg:
+		m.splash = nil
+		if key.Matches(msg, m.keys.ForceQ) {
+			return tea.Quit, true
+		}
+		return nil, true
+	}
+	return nil, false
 }
 
 func (m *Model) broadcast(msg tea.Msg) tea.Cmd {
@@ -337,6 +377,9 @@ func (m *Model) View() tea.View {
 func (m *Model) render() string {
 	if m.width == 0 || m.height == 0 {
 		return "" // wait for the first WindowSizeMsg
+	}
+	if m.splash != nil {
+		return m.splash(m.width, m.height)
 	}
 	header := m.renderHeader()
 	status := m.renderStatus()

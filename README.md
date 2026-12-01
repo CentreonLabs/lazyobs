@@ -93,7 +93,10 @@ lazyobs --range 24h --query 'severity_text:ERROR'
 lazyobs --range '2026-11-03 13:00 .. 2026-11-03 14:00'
 lazyobs --context staging
 lazyobs --demo                                   # try it without an account
+lazyobs --no-splash                              # skip the Centreon logo at startup
 ```
+
+The Centreon logo shows for 3.5 s at startup while the first search runs; any key skips it.
 
 | Keys                                            | Action                                                                           |
 | ----------------------------------------------- | -------------------------------------------------------------------------------- |
