@@ -1,0 +1,7 @@
+{
+  "results": [
+    {"id": "dash-web", "name": "Web shop", "period": 3600, "description": "Front servers - prod", "tags": ["web"], "parent": {"id": "dir-1", "name": "Production"}},
+    {"id": "dash-db", "name": "Database", "period": "86400", "description": "", "tags": [], "parent": null}
+  ],
+  "meta": {"total": 2, "page": 1, "limit": 100, "next": null}
+}

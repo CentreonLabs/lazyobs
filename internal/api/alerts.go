@@ -229,11 +229,13 @@ type AlertPeriod struct {
 }
 
 // MetricsCurve is a series of the metrics datasources. Times are Unix
-// milliseconds.
+// milliseconds. Attributes name the group of a grouped query, as
+// [[field, value]] pairs.
 type MetricsCurve struct {
-	Metric string    `json:"metric"`
-	Times  []int64   `json:"times"`
-	Data   []float64 `json:"data"`
+	Metric     string          `json:"metric"`
+	Times      []int64         `json:"times"`
+	Data       []float64       `json:"data"`
+	Attributes json.RawMessage `json:"attributes,omitempty"`
 }
 
 // Alert status codes in the history curve: the worst status of each

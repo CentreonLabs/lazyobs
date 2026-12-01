@@ -285,3 +285,19 @@ func TestTooltipColumnsAreAligned(t *testing.T) {
 		t.Errorf("rows have different widths %v:\n%s", ends, ansi.Strip(strings.Join(rows, "\n")))
 	}
 }
+
+func TestRenderValues(t *testing.T) {
+	// Average latencies per 5 minutes: drawn as they are, not as rates.
+	s := series("latency", 5*time.Minute, 120, 480, 300)
+	out, _ := Render(Options{
+		Width: 60, Height: 8, From: from, To: from.Add(15 * time.Minute), Location: time.UTC, Series: []obs.Series{s},
+		Color: func(string) color.Color { return lipgloss.Color("#ff0000") }, Values: true,
+	})
+	plain := ansi.Strip(out)
+	if strings.Contains(plain, "/s") || strings.Contains(plain, "/min") || !strings.Contains(plain, "500") {
+		t.Errorf("axis should show raw values up to 500:\n%s", plain)
+	}
+	if !strings.Contains(plain, "latency 300") {
+		t.Errorf("legend should give the latest value:\n%s", plain)
+	}
+}

@@ -12,6 +12,7 @@ type Global struct {
 	Signal2 key.Binding
 	Signal3 key.Binding
 	Signal4 key.Binding
+	Signal5 key.Binding
 	ForceQ  key.Binding
 }
 
@@ -24,7 +25,8 @@ func DefaultGlobal() Global {
 		Signal1: key.NewBinding(key.WithKeys("1"), key.WithHelp("1", "logs screen (or click its tab)")),
 		Signal2: key.NewBinding(key.WithKeys("2"), key.WithHelp("2", "traces screen")),
 		Signal3: key.NewBinding(key.WithKeys("3"), key.WithHelp("3", "alerts screen")),
-		Signal4: key.NewBinding(key.WithKeys("4"), key.WithHelp("4", "metrics screen")),
+		Signal4: key.NewBinding(key.WithKeys("4"), key.WithHelp("4", "dashboards screen")),
+		Signal5: key.NewBinding(key.WithKeys("5"), key.WithHelp("5", "metrics screen")),
 	}
 }
 
@@ -33,7 +35,7 @@ func (g Global) ShortHelp() []key.Binding { return []key.Binding{g.Help, g.Quit}
 
 // FullHelp implements help.KeyMap.
 func (g Global) FullHelp() [][]key.Binding {
-	return [][]key.Binding{{g.Signal1, g.Signal2, g.Signal3, g.Signal4}, {g.Help, g.Quit, g.ForceQ}}
+	return [][]key.Binding{{g.Signal1, g.Signal2, g.Signal3, g.Signal4, g.Signal5}, {g.Help, g.Quit, g.ForceQ}}
 }
 
 // List are the bindings to move through a list or a scrollable panel.

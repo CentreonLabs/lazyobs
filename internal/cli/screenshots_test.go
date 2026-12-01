@@ -16,6 +16,7 @@ import (
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 	"github.com/CentreonLabs/lazyobs/internal/ui/uitest"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/alertsview"
+	"github.com/CentreonLabs/lazyobs/internal/ui/views/dashview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/logsview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/tracesview"
 )
@@ -66,6 +67,9 @@ func TestScreenshots(t *testing.T) {
 		{"alerts", "lazyobs — alert rules", func(d *uitest.Driver, _ *tui.Model) {
 			d.Keys("3", "j", "enter")
 		}},
+		{"dashboards", "lazyobs — dashboards", func(d *uitest.Driver, _ *tui.Model) {
+			d.Keys("4", "j", "enter")
+		}},
 	}
 	for _, s := range shots {
 		t.Run(s.name, func(t *testing.T) {
@@ -99,6 +103,10 @@ func screenshotApp(t *testing.T) (*uitest.Driver, *tui.Model) {
 		tui.Tab{Title: signalTraces, View: tabset.New(signalTraces, th, tracesview.New(traceOpts))},
 		tui.Tab{Title: signalAlerts, View: alertsview.New(alertsview.Options{
 			Source: fake.NewAlerts(logSrc, clock), Theme: th, Now: clock, OpenLogs: traceOpts.OpenLogs,
+			After: func(time.Duration, tea.Msg) tea.Cmd { return nil },
+		})},
+		tui.Tab{Title: signalDashboards, View: dashview.New(dashview.Options{
+			Source: fake.NewDashboards(logSrc), Logs: logSrc, Theme: th, Now: clock, OpenLogs: traceOpts.OpenLogs,
 			After: func(time.Duration, tea.Msg) tea.Cmd { return nil },
 		})},
 		tui.Tab{Title: "Metrics"},

@@ -41,6 +41,10 @@ type Options struct {
 	// Hidden series are not drawn nor used for the scale; they stay in the
 	// legend, dimmed, so they can be shown again.
 	Hidden map[string]bool
+	// Values draws the values as they are (averages, maxima...) instead of
+	// rates per second or minute; the legend then gives the latest value of
+	// each series rather than its total.
+	Values bool
 	// LegendHint is appended to the legend, dimmed.
 	LegendHint string
 	// SelectFrom and SelectTo, when set, highlight a time span (e.g. while
@@ -120,6 +124,9 @@ func Render(o Options) (string, Layout) {
 	// Values are rates so different time ranges read the same way.
 	step := BucketSize(o.Series, o.From, o.To)
 	perUnit, unit := rateUnit(visible, step)
+	if o.Values {
+		perUnit, unit = 1, ""
+	}
 
 	// Y axis: round ticks from 0 to the first tick above the peak.
 	var peak float64
@@ -439,6 +446,9 @@ func legend(o Options, step time.Duration) (string, []LegendItem) {
 		var total float64
 		for _, p := range s.Points {
 			total += p.Value
+		}
+		if o.Values && len(s.Points) > 0 {
+			total = s.Points[len(s.Points)-1].Value
 		}
 		swatch := lipgloss.NewStyle().Foreground(o.Color(s.Name)).Render("━━")
 		label := o.Styles.Legend.Render(fmt.Sprintf("%s %s", s.Name, formatValue(total)))

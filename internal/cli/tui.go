@@ -13,6 +13,7 @@ import (
 	tui "github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/obs"
 	"github.com/CentreonLabs/lazyobs/internal/obs/alerts"
+	"github.com/CentreonLabs/lazyobs/internal/obs/dashboards"
 	"github.com/CentreonLabs/lazyobs/internal/obs/logs"
 	"github.com/CentreonLabs/lazyobs/internal/obs/traces"
 	"github.com/CentreonLabs/lazyobs/internal/session"
@@ -22,6 +23,7 @@ import (
 	"github.com/CentreonLabs/lazyobs/internal/ui/tabset"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/alertsview"
+	"github.com/CentreonLabs/lazyobs/internal/ui/views/dashview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/logsview"
 	"github.com/CentreonLabs/lazyobs/internal/ui/views/tracesview"
 	"github.com/CentreonLabs/lazyobs/internal/version"
@@ -56,9 +58,10 @@ type traceSource interface {
 
 // Signal tab titles, also used to route between them.
 const (
-	signalLogs   = "Logs"
-	signalTraces = "Traces"
-	signalAlerts = "Alerts"
+	signalLogs       = "Logs"
+	signalTraces     = "Traces"
+	signalAlerts     = "Alerts"
+	signalDashboards = "Dashboards"
 )
 
 func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
@@ -74,6 +77,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		src        logSource
 		tsrc       traceSource
 		asrc       alerts.Reader
+		dsrc       dashboards.Reader
 		fields     obs.FieldSuggester
 		translator obs.QueryTranslator
 		label      string
@@ -86,6 +90,9 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		fa := fake.NewAlerts(fake.NewLogs(seed, nil), nil)
 		fa.Latency = 150 * time.Millisecond
 		asrc = fa
+		fd := fake.NewDashboards(fake.NewLogs(seed, nil))
+		fd.Latency = 150 * time.Millisecond
+		dsrc = fd
 		src, tsrc, fields, translator, label, sessionKey = f, ft, f, fake.Translator{}, "demo data", "demo"
 	} else {
 		r, err := a.resolve(ctx)
@@ -97,6 +104,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 			return err
 		}
 		src, tsrc, asrc = remote.NewLogs(client, nil), remote.NewTraces(client, nil), remote.NewAlerts(client)
+		dsrc = remote.NewDashboards(client)
 		translator = remote.NewTranslator(client, nil)
 		fields = remote.NewFields(client)
 		label = r.Org
@@ -113,13 +121,15 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		tracesview.Options{Source: tsrc, Histogram: tsrc, Fetcher: tsrc, Topology: tsrc, Theme: th},
 	)
 	alertOpts := alertsview.Options{Source: asrc, Theme: th, OpenLogs: traceOpts.OpenLogs}
+	dashOpts := dashview.Options{Source: dsrc, Logs: src, Theme: th, OpenLogs: traceOpts.OpenLogs}
 	store := session.Store{Path: session.DefaultPath(a.env.Getenv)}
-	tracesKey, alertsKey := sessionKey+"#traces", sessionKey+"#alerts"
+	tracesKey, alertsKey, dashKey := sessionKey+"#traces", sessionKey+"#alerts", sessionKey+"#dashboards"
 
 	// Reopen the last session unless the command line asks for a new search.
 	var (
 		logTabs, traceTabs     []tabset.Child
 		alertsView             = alertsview.New(alertOpts)
+		dashView               = dashview.New(dashOpts)
 		logActive, traceActive int
 		signal                 int
 		notice                 string
@@ -142,6 +152,12 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 					alertsView = alertsview.Restore(alertOpts, st)
 				}
 			}
+			if savedDash, ok, _ := store.Load(dashKey); ok && len(savedDash.Tabs) > 0 {
+				var st dashview.State
+				if json.Unmarshal(savedDash.Tabs[0], &st) == nil {
+					dashView = dashview.Restore(dashOpts, st)
+				}
+			}
 			if n := len(logTabs) + len(traceTabs); n > 0 {
 				notice = fmt.Sprintf("restored %d tab%s from the last session · start with --fresh to begin anew", n, plural(n))
 			}
@@ -161,6 +177,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		tui.Tab{Title: signalLogs, View: logsSet},
 		tui.Tab{Title: signalTraces, View: tracesSet},
 		tui.Tab{Title: signalAlerts, View: alertsView},
+		tui.Tab{Title: signalDashboards, View: dashView},
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
@@ -179,6 +196,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		store.Save(sessionKey, logState),
 		store.Save(tracesKey, snapshotTabs(tracesSet, (*tracesview.Model).Snapshot)),
 		saveView(store, alertsKey, alertsView.Snapshot()),
+		saveView(store, dashKey, dashView.Snapshot()),
 	} {
 		if err != nil {
 			fmt.Fprintln(a.err, "warning: could not save the session:", err)
