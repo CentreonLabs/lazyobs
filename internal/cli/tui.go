@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -181,6 +182,9 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
+	if hostLogoFont(a.env.Getenv) {
+		root.SetLogo(logoGlyphs)
+	}
 	if !opts.noSplash {
 		root.SetSplash(func(w, h int) string { return splash.View(th, w, h, version.Version) }, splashTime)
 	}
@@ -188,6 +192,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		root.Notify(noticeLevel, "%s", notice)
 	}
 	_, runErr := tea.NewProgram(root, tea.WithContext(ctx)).Run()
+	fmt.Fprint(os.Stdout, tui.ClearTabTitle()) // Bubble Tea clears the window title only
 
 	// Save even after an interrupt: the state is in memory either way.
 	logState := snapshotTabs(logsSet, (*logsview.Model).Snapshot)

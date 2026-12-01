@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build the release archives of lazyobs into ./dist: one per platform
 # (tar.gz, zip for Windows) holding the binary, the license and the README,
-# plus checksums.txt (SHA-256). Used by `make dist` and the release workflow.
+# the logo font that install.sh installs on macOS, plus checksums.txt
+# (SHA-256). Used by `make dist` and the release workflow.
 #
 # usage: scripts/dist.sh VERSION
 set -euo pipefail
@@ -40,6 +41,8 @@ main() {
       tar -C "${WORK_DIR}" -czf "dist/${name}.tar.gz" "${name}"
     fi
   done
+
+  install -m 644 assets/fonts/CentreonSymbolsColor.ttf dist/
 
   cd dist
   if command -v sha256sum >/dev/null 2>&1; then

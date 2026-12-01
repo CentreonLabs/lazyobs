@@ -116,6 +116,8 @@ type Model struct {
 	signalHits [][2]int  // header columns [from, to) of each signal tab
 	startup    []tea.Cmd // notifications queued before the program starts
 
+	logo       string                         // drawn before the name in the header
+	tabTitle   string                         // last sent to the terminal
 	splash     func(width, height int) string // startup screen, nil once dismissed
 	splashTime time.Duration
 
@@ -146,6 +148,10 @@ func (m *Model) Notify(level Level, format string, args ...any) {
 	m.startup = append(m.startup, Notify(level, format, args...))
 }
 
+// SetLogo draws logo (a few cells, e.g. glyphs of a symbol font) before
+// the name in the header.
+func (m *Model) SetLogo(logo string) { m.logo = logo }
+
 // SetSplash shows a startup screen drawn by render over the whole terminal
 // for d, or until a key press or a click. Views load meanwhile.
 func (m *Model) SetSplash(render func(width, height int) string, d time.Duration) {
@@ -168,6 +174,21 @@ func (m *Model) Init() tea.Cmd {
 
 // Update implements tea.Model.
 func (m *Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	model, cmd := m.update(msg)
+	// The window title is part of the view; the tab title (the "icon name",
+	// what Apple's Terminal and iTerm2 show in tabs) is sent when it changes.
+	if title := m.windowTitle(); title != m.tabTitle {
+		m.tabTitle = title
+		cmd = tea.Batch(cmd, tea.Raw(ansi.SetIconName(title)))
+	}
+	return model, cmd
+}
+
+// ClearTabTitle is the sequence that gives the tab title back to the shell,
+// to write once the program is over.
+func ClearTabTitle() string { return ansi.SetIconName("") }
+
+func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	if cmd, handled := m.updateSplash(msg); handled {
 		return m, cmd
 	}
@@ -431,8 +452,24 @@ func (m *Model) View() tea.View {
 	// Clicks, wheel and pointer moves (for hover tooltips) are reported to
 	// views; terminals keep shift+drag for native text selection.
 	v.MouseMode = tea.MouseModeAllMotion
-	v.WindowTitle = "lazyobs"
+	v.WindowTitle = m.windowTitle()
 	return v
+}
+
+// windowTitle names the terminal window (and tab) after the active signal
+// and the context, with the logo when there is one.
+func (m *Model) windowTitle() string {
+	parts := []string{"lazyobs"}
+	if m.logo != "" {
+		parts[0] = m.logo + " lazyobs"
+	}
+	if m.active < len(m.tabs) && m.tabs[m.active].View != nil {
+		parts = append(parts, m.tabs[m.active].Title)
+	}
+	if m.context != "" {
+		parts = append(parts, m.context)
+	}
+	return strings.Join(parts, " — ")
 }
 
 func (m *Model) render() string {
@@ -493,7 +530,11 @@ func (m *Model) renderPopup() []string {
 
 func (m *Model) renderHeader() string {
 	t := m.theme
-	parts := []string{t.Title.Render(" lazyobs ")}
+	name := " lazyobs "
+	if m.logo != "" {
+		name = " " + m.logo + " lazyobs "
+	}
+	parts := []string{t.Title.Render(name)}
 	x := lipgloss.Width(parts[0])
 	m.signalHits = m.signalHits[:0]
 	for i, tab := range m.tabs {

@@ -69,8 +69,16 @@ curl -fsSL https://raw.githubusercontent.com/CentreonLabs/lazyobs/main/install.s
 **Update:** run the same command again; it does nothing when the latest version is already
 installed. `lazyobs --version` shows the installed one.
 
-**Uninstall:** `rm ~/.local/bin/lazyobs`. Settings and sessions live in `~/.config/lazyobs` and
-`~/.local/state/lazyobs`.
+**Centreon logo (macOS):** the script also installs a tiny font, `CentreonSymbolsColor.ttf`, into
+`~/Library/Fonts` (`LAZYOBS_NO_FONT=1` to skip it). The terminal finds the logo in it through font
+fallback, with no setting to change, and lazyobs then draws the logo in color before its name in
+the header; restart the terminal (⌘Q) after the first install. lazyobs shows it when the font is
+installed and the terminal is local (not over SSH); `LAZYOBS_LOGO_FONT=1` or `0` forces it on or
+off, e.g. for a terminal on another machine that has the font. The font is built from the logo by
+`scripts/build-logo-font.py`.
+
+**Uninstall:** `rm ~/.local/bin/lazyobs` (and `~/Library/Fonts/CentreonSymbolsColor.ttf`). Settings
+and sessions live in `~/.config/lazyobs` and `~/.local/state/lazyobs`.
 
 ### Windows
 
