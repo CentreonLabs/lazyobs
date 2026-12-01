@@ -293,7 +293,7 @@ func (m *Model) handleGlobalKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return nil, true
 	case key.Matches(msg, m.keys.Quit):
 		return tea.Quit, true
-	case key.Matches(msg, m.keys.Signal1, m.keys.Signal2, m.keys.Signal3, m.keys.Signal4):
+	case key.Matches(msg, m.keys.Signal1, m.keys.Signal2, m.keys.Signal3, m.keys.Signal4, m.keys.Signal5):
 		i := int(msg.String()[0] - '1')
 		if i >= len(m.tabs) || m.tabs[i].View == nil {
 			return Notify(LevelInfo, "%s are not available yet", strings.ToLower(m.tabNameAt(i))), true

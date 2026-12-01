@@ -1,0 +1,44 @@
+{
+  "id": "dash-web",
+  "name": "Web shop",
+  "period": 3600,
+  "description": "Front servers - prod",
+  "parentId": null,
+  "tags": [],
+  "content": {
+    "version": "1",
+    "widgets": [
+      {
+        "width": 11, "height": 4, "startX": 0, "startY": 0, "minWidth": 4, "minHeight": 2,
+        "widgetOptions": {
+          "common": {"title": "About", "tooltip": "", "widgetType": "generic-text", "description": ""},
+          "options": {"text": "{\"root\":{\"children\":[{\"children\":[{\"text\":\"Web shop\",\"type\":\"text\",\"format\":1}],\"type\":\"heading\",\"tag\":\"h1\"},{\"children\":[{\"text\":\"Front servers, \",\"type\":\"text\"},{\"text\":\"production\",\"type\":\"text\",\"format\":2}],\"type\":\"paragraph\"},{\"children\":[{\"children\":[{\"text\":\"payment\",\"type\":\"text\"}],\"type\":\"listitem\"},{\"children\":[{\"text\":\"orders\",\"type\":\"text\"}],\"type\":\"listitem\"}],\"type\":\"list\"}],\"type\":\"root\"}}"},
+          "queries": []
+        }
+      },
+      {
+        "width": 12, "height": 4, "startX": 12, "startY": 0, "minWidth": 8, "minHeight": 3,
+        "widgetOptions": {
+          "common": {"title": "Payment requests", "tooltip": "", "widgetType": "metrics-graph", "description": "HTTP requests"},
+          "options": {"displayType": "bar", "showLegend": true, "timePeriod": {"end": null, "start": null, "timePeriodType": 1}},
+          "queries": [
+            {"id": 0, "name": "Requests", "version": "1", "datatypeId": "metrics",
+             "datasource": {"id": "centreon-log", "name": "Centreon Log Management",
+               "options": {"op": "count-doc", "field": null, "query": "service_name:web AND namespace:payment", "period": 3600, "group_by": "severity_text"}}},
+            {"id": 1, "name": "Latency", "version": "1", "datatypeId": "metrics",
+             "datasource": {"id": "centreon-log", "name": "Centreon Log Management",
+               "options": {"op": "avg", "field": "attributes.duration_ms", "query": "service_name:web", "period": 3600, "group_by": null}}}
+          ]
+        }
+      },
+      {
+        "width": 24, "height": 5, "startX": 0, "startY": 4, "minWidth": 8, "minHeight": 3,
+        "widgetOptions": {
+          "common": {"title": "Errors", "tooltip": "", "widgetType": "log-viewer", "description": "", "openLinksInNewTab": true},
+          "options": {"timePeriod": 300},
+          "queries": {"query": "service_name:web AND severity_text:ERROR"}
+        }
+      }
+    ]
+  }
+}

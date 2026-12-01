@@ -4,7 +4,7 @@ A terminal UI for the Centreon observability platform (formerly Centreon Log Man
 In the spirit of lazygit, lazydocker and k9s: search, filter and investigate your
 observability data without leaving the terminal.
 
-> **Status:** early development. Logs, traces and alerts are supported; metrics will follow.
+> **Status:** early development. Logs, traces, alerts and dashboards are supported; metrics will follow.
 
 ![Logs with their timeline and top values](docs/screenshots/logs.svg)
 
@@ -13,8 +13,8 @@ observability data without leaving the terminal.
 | ![Trace waterfall](docs/screenshots/waterfall.svg)              | ![Service map](docs/screenshots/service-map.svg) |
 | **Query autocompletion**                                        | **Log details and filters**                      |
 | ![Query autocompletion](docs/screenshots/logs-autocomplete.svg) | ![Log details](docs/screenshots/logs-detail.svg) |
-| **Alert rules**                                                 |                                                  |
-| ![Alert rules](docs/screenshots/alerts.svg)                     |                                                  |
+| **Alert rules**                                                 | **Dashboards**                                   |
+| ![Alert rules](docs/screenshots/alerts.svg)                     | ![Dashboards](docs/screenshots/dashboards.svg)   |
 
 Screenshots use the demo data (`lazyobs --demo`); `make screenshots` regenerates them.
 
@@ -43,6 +43,8 @@ Screenshots use the demo data (`lazyobs --demo`); `make screenshots` regenerates
 - Alerts: every alert rule with its status, worst first, refreshed every 30 s, and a timeline of
   its status over the last hours or days; failing evaluations, downtimes and acknowledgements; a
   rule's queries, thresholds, last value and status changes, and the logs it watches (`l`)
+- Dashboards: the organization's dashboards with their graphs, log lists and text, laid out like
+  in the web interface when the terminal is wide enough and wrapped onto more lines when it is not
 - A `--demo` mode with synthetic data, no account needed
 
 ## Installation
@@ -151,6 +153,17 @@ and the details list the latest status changes. Statuses are read again
 every 30 seconds (`r` to refresh now); rules themselves are evaluated by the platform, every 5
 minutes by default. Alerts are read-only for now: acknowledgements and downtimes are managed in the
 web interface.
+
+In the **dashboards** screen (`4`): `enter` opens a dashboard of the list (`/` filters it by name or
+folder). Widgets keep the layout of the web interface: a row of the dashboard stays a row while
+each widget gets at least 40 columns, and wraps onto more lines otherwise, down to one widget per
+line on a narrow terminal. `tab`/`j` and `shift+tab`/`k` move between widgets (the dashboard
+scrolls to show them, `ctrl+d`/`ctrl+u` scroll by half a screen), `enter` opens the logs behind
+the selected graph or log list, `y` copies its query and `t` switches the time range (the
+dashboard's period by default; 15m, 1h, 3h, 6h, 12h, 24h, 7d). An open dashboard is read again
+every minute (`r` to refresh now), and `esc` goes back to the list. Graphs, log lists and text are
+supported; other widgets show as unsupported, graphs are drawn as lines, and dashboards are
+read-only.
 
 Live mode polls every 10 seconds and re-queries the last minute to catch logs indexed late.
 
