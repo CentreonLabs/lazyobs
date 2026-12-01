@@ -80,3 +80,4 @@ UI conventions:
 - Small, tested steps; `make lint test` must pass before committing.
 - Git: `CentreonLabs` is a Centreon product org → feature branches and PRs, never push to `main`.
 - Releases: pushing a tag `vX.Y.Z` runs `.github/workflows/release.yml` (tests, `scripts/dist.sh`, `gh release create`). `install.sh` installs/updates from the releases and must stay POSIX `sh` (piped to `sh`).
+- Header logo: `assets/fonts/CentreonSymbolsColor.ttf` (built by `scripts/build-logo-font.py`, needs fontTools and Pillow) draws the Centreon logo in color over two cells at U+F8E2 U+F8E3. It has sbix images only, no outlines (CoreText misplaces images of glyphs with outlines). Apple's Terminal finds it through font fallback once installed (`install.sh` puts it in `~/Library/Fonts`); a program cannot detect that, so `internal/cli/logo.go` guesses (macOS, font file present, not SSH; `LAZYOBS_LOGO_FONT` overrides). Glyphs use 0.6 em cells, Menlo's width.

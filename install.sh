@@ -6,14 +6,18 @@
 # Run it again to update. Environment variables:
 #   LAZYOBS_VERSION      version to install, e.g. v0.1.0 (default: the latest release)
 #   LAZYOBS_INSTALL_DIR  where to put the binary (default: ~/.local/bin)
+#   LAZYOBS_NO_FONT      set to skip the font of the Centreon logo (macOS)
+#   LAZYOBS_FONT_DIR     where to put that font (default: ~/Library/Fonts)
 #
-# The archive is checked against the release's SHA-256 checksums before
+# Downloads are checked against the release's SHA-256 checksums before
 # anything is installed. POSIX sh on purpose: it is piped to sh.
 set -eu
 
 REPO="CentreonLabs/lazyobs"
 BASE_URL="${LAZYOBS_BASE_URL:-https://github.com/${REPO}/releases}" # overridable for tests
 INSTALL_DIR="${LAZYOBS_INSTALL_DIR:-${HOME}/.local/bin}"
+FONT_DIR="${LAZYOBS_FONT_DIR:-${HOME}/Library/Fonts}"
+FONT="CentreonSymbolsColor.ttf"
 
 say() { printf 'lazyobs: %s\n' "$*"; }
 
@@ -64,6 +68,32 @@ sha256() {
   fi
 }
 
+# checksum_of prints the expected SHA-256 of a release file, or nothing.
+checksum_of() {
+  awk -v f="$1" '$2 == f || $2 == "*" f {print $1}' "${tmp}/checksums.txt"
+}
+
+# install_font installs the font of the Centreon logo shown in the header
+# (macOS: Apple's Terminal finds it through font fallback). Releases
+# without it are skipped; an up-to-date font is left alone.
+install_font() {
+  [ "${os}" = darwin ] && [ -z "${LAZYOBS_NO_FONT:-}" ] || return 0
+  expected="$(checksum_of "${FONT}")"
+  [ -n "${expected}" ] || return 0
+  if [ -f "${FONT_DIR}/${FONT}" ] && [ "$(sha256 "${FONT_DIR}/${FONT}")" = "${expected}" ]; then
+    return 0
+  fi
+  curl -fsSL -o "${tmp}/${FONT}" "${BASE_URL}/download/${version}/${FONT}" || {
+    say "could not download the logo font, skipped"
+    return 0
+  }
+  [ "$(sha256 "${tmp}/${FONT}")" = "${expected}" ] ||
+    fail "checksum mismatch for ${FONT}: the download is corrupted or was tampered with"
+  install -d "${FONT_DIR}"
+  install -m 644 "${tmp}/${FONT}" "${FONT_DIR}/${FONT}"
+  say "installed the Centreon logo font in ${FONT_DIR} (restart your terminal, e.g. ⌘Q, to see it)"
+}
+
 main() {
   need curl
   need tar
@@ -84,22 +114,23 @@ main() {
   if [ -x "${INSTALL_DIR}/lazyobs" ]; then
     current="$("${INSTALL_DIR}/lazyobs" --version 2>/dev/null | awk '{print $2}')" || current=""
   fi
+  tmp="$(mktemp -d)"
+  trap 'rm -rf "${tmp}"' EXIT
+  curl -fsSL -o "${tmp}/checksums.txt" "${BASE_URL}/download/${version}/checksums.txt" ||
+    fail "cannot download the checksums of ${version}"
+
   if [ "${current}" = "${version}" ]; then
     say "${version} is already installed in ${INSTALL_DIR}"
+    install_font
     exit 0
   fi
 
   name="lazyobs_${version#v}_${os}_${arch}"
-  tmp="$(mktemp -d)"
-  trap 'rm -rf "${tmp}"' EXIT
-
   say "downloading ${name}"
   curl -fsSL -o "${tmp}/${name}.tar.gz" "${BASE_URL}/download/${version}/${name}.tar.gz" ||
     fail "cannot download ${version} for ${os}/${arch}"
-  curl -fsSL -o "${tmp}/checksums.txt" "${BASE_URL}/download/${version}/checksums.txt" ||
-    fail "cannot download the checksums of ${version}"
 
-  expected="$(awk -v f="${name}.tar.gz" '$2 == f || $2 == "*" f {print $1}' "${tmp}/checksums.txt")"
+  expected="$(checksum_of "${name}.tar.gz")"
   [ -n "${expected}" ] || fail "${name}.tar.gz is not listed in checksums.txt"
   actual="$(sha256 "${tmp}/${name}.tar.gz")"
   [ "${actual}" = "${expected}" ] ||
@@ -116,6 +147,7 @@ main() {
   else
     say "installed ${version} in ${INSTALL_DIR}"
   fi
+  install_font
   case ":${PATH}:" in
     *":${INSTALL_DIR}:"*) ;;
     *) say "add ${INSTALL_DIR} to your PATH, e.g. echo 'export PATH=\"${INSTALL_DIR}:\$PATH\"' >> ~/.profile" ;;

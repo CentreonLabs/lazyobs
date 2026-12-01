@@ -45,6 +45,9 @@ func lines(s string) []string { return strings.Split(s, "\n") }
 
 func TestScreenLayout(t *testing.T) {
 	d := start(t, 140, 30, logsview.Options{})
+	if got := d.Model.View().WindowTitle; got != "lazyobs — Logs — demo · my-org" {
+		t.Errorf("window title = %q", got)
+	}
 	screen := d.Screen()
 	dump(t, d)
 
@@ -307,5 +310,66 @@ func TestErrorPopupCopiesTheErrors(t *testing.T) {
 	d.Keys("y")
 	if s := d.Screen(); strings.Contains(s, "any other key") || !strings.Contains(s, "errors copied to the clipboard") {
 		t.Errorf("y should copy the errors and close the popup:\n%s", s)
+	}
+}
+
+func TestTabTitleFollowsTheSignal(t *testing.T) {
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("demo", th,
+		app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+		app.Tab{Title: "Traces", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+	)
+	var sent []string
+	record := func(cmd tea.Cmd) {
+		var walk func(tea.Cmd)
+		walk = func(c tea.Cmd) {
+			if c == nil {
+				return
+			}
+			switch msg := c().(type) {
+			case tea.BatchMsg:
+				for _, sub := range msg {
+					walk(sub)
+				}
+			case tea.RawMsg:
+				sent = append(sent, fmt.Sprint(msg.Msg))
+			}
+		}
+		walk(cmd)
+	}
+	_, cmd := root.Update(tea.WindowSizeMsg{Width: 80, Height: 20})
+	record(cmd)
+	_, cmd = root.Update(uitest.Key("2"))
+	record(cmd)
+	_, cmd = root.Update(uitest.Key("j")) // same title: nothing sent
+	record(cmd)
+	want := []string{"\x1b]1;lazyobs — Logs — demo\a", "\x1b]1;lazyobs — Traces — demo\a"}
+	if strings.Join(sent, "|") != strings.Join(want, "|") {
+		t.Errorf("tab titles sent = %q", sent)
+	}
+}
+
+func TestLogoInTheHeader(t *testing.T) {
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("demo · my-org", th,
+		app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+		app.Tab{Title: "Traces"},
+	)
+	root.SetLogo("")
+	d := uitest.New(t, root, 100, 20)
+	header := lines(d.Screen())[0]
+	if !strings.HasPrefix(header, "  lazyobs  1 Logs") || len([]rune(header)) != 100 {
+		t.Errorf("header = %q (%d cells)", header, len([]rune(header)))
+	}
+	if got := d.Model.View().WindowTitle; got != "\uF8E2\uF8E3 lazyobs — Logs — demo · my-org" {
+		t.Errorf("window title = %q", got)
+	}
+	// The tabs moved by the logo's width: clicks still find them.
+	x, _, _ := d.Find("2 Traces")
+	d.Click(x, 0, tea.MouseLeft, 0)
+	if s := d.Screen(); !strings.Contains(s, "traces are not available yet") {
+		t.Errorf("click on the moved tab:\n%s", s)
 	}
 }
