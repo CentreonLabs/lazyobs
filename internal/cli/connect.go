@@ -5,14 +5,18 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/CentreonLabs/lazyobs/internal/api"
 	tui "github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/config"
+	"github.com/CentreonLabs/lazyobs/internal/keychain"
 	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
 	"github.com/CentreonLabs/lazyobs/internal/ui/orgs"
+	"github.com/CentreonLabs/lazyobs/internal/ui/settings"
+	"github.com/CentreonLabs/lazyobs/internal/ui/splash"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 )
 
@@ -178,5 +182,85 @@ func (a *app) orgPicker(th *theme.Theme, current string, demo bool) func() tui.M
 			},
 			OpenDemo: func() tea.Cmd { return tui.Exit(switchTo{demo: true}) },
 		})
+	}
+}
+
+// tokenWhere tells the user where the token of a context is.
+func tokenWhere(c config.Context) string {
+	switch {
+	case strings.HasPrefix(c.TokenCommand, "security find-generic-password"):
+		return "macOS Keychain"
+	case strings.HasPrefix(c.TokenCommand, "secret-tool lookup"):
+		return "Secret Service"
+	case c.TokenCommand != "":
+		return "output of: " + c.TokenCommand
+	case c.TokenFile != "":
+		return "file " + c.TokenFile
+	case !c.Token.IsZero():
+		return "configuration file"
+	}
+	return "environment"
+}
+
+// settingsWindow returns the settings of a session on current (a context
+// name, empty for the environment or the demo).
+func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current string) func() tui.Modal {
+	return func() tui.Modal {
+		path := a.configPath()
+		f, _, err := config.ReadFile(path)
+		if err != nil {
+			f = &config.File{}
+		}
+		splashes := []string{splashRotate}
+		for _, anim := range splash.Animations {
+			splashes = append(splashes, anim.Name)
+		}
+		opts := settings.Options{
+			Theme: th, DefaultURL: config.DefaultURL,
+			Choices: []settings.Choice{
+				{Key: "splash", Label: "Startup animation", Values: append(splashes, splashOff), Value: f.Splash, Help: "each in turn, one, or none"},
+				{Key: "logo-font", Label: "Logo in the header", Values: []string{"auto", "on", "off"}, Value: f.LogoFont, Help: "auto: when its font is installed"},
+			},
+			SetChoice: func(key, value string) error { return config.SetSetting(path, key, value) },
+		}
+		c, ok := f.Contexts[current]
+		if !ok {
+			return settings.New(opts)
+		}
+		reopen := func() tea.Cmd { return tui.Exit(switchTo{context: current}) }
+		opts.Org = &settings.Org{Name: current, Org: c.Org, URL: c.URL, TokenWhere: tokenWhere(c)}
+		opts.SetURL = func(url string) tea.Cmd {
+			if err := config.SetContext(path, current, config.ContextUpdate{URL: &url}); err != nil {
+				return tui.Notify(tui.LevelError, "could not save the URL: %v", err)
+			}
+			return reopen()
+		}
+		opts.TokenForm = func() *connect.Model {
+			return connect.New(connect.Options{
+				Theme: th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
+				Prefill: &connect.Request{Name: current, Org: c.Org, URL: c.URL},
+				Exists: func(name string) bool {
+					_, taken := f.Contexts[name]
+					return taken && name != current
+				},
+			})
+		}
+		opts.Reopen = reopen
+		opts.Remove = func() tea.Cmd {
+			kc := a.keychain(filepath.Join(filepath.Dir(path), "tokens"))
+			saved := keychain.Saved{TokenCommand: c.TokenCommand, TokenFile: config.ExpandHome(c.TokenFile)}
+			if err := kc.Forget(ctx, current, saved); err != nil {
+				return tui.Notify(tui.LevelError, "could not remove the token of %s: %v", current, err)
+			}
+			next, err := config.DeleteContext(path, current)
+			if err != nil {
+				return tui.Notify(tui.LevelError, "could not remove %s: %v", current, err)
+			}
+			if next == "" {
+				return tui.Exit(switchTo{onboard: true})
+			}
+			return tui.Exit(switchTo{context: next})
+		}
+		return settings.New(opts)
 	}
 }

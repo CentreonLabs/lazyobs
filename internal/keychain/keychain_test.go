@@ -131,3 +131,44 @@ func TestErrorsDoNotLeakTheToken(t *testing.T) {
 		t.Errorf("err = %v", err)
 	}
 }
+
+func TestForgetOnlyWhatLazyobsSaved(t *testing.T) {
+	f := &fake{}
+	dir := t.TempDir()
+	k := Keychain{GOOS: "darwin", Run: f.run, LookPath: noTool, Dir: dir}
+	saved, err := k.Save(context.Background(), "prod", secret.New(token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.calls = nil
+	if err := k.Forget(context.Background(), "prod", saved); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.calls) != 1 || strings.Join(f.calls[0].args, " ") != "security delete-generic-password -s lazyobs -a prod" {
+		t.Errorf("calls = %+v", f.calls)
+	}
+	// Somebody else's token command or file: untouched.
+	f.calls = nil
+	mine := filepath.Join(t.TempDir(), "my-token")
+	_ = os.WriteFile(mine, []byte("x"), 0o600)
+	for _, s := range []Saved{{TokenCommand: "op read op://vault/token"}, {TokenFile: mine}} {
+		if err := k.Forget(context.Background(), "prod", s); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := os.Stat(mine); err != nil || len(f.calls) != 0 {
+		t.Errorf("foreign tokens touched: %v %+v", err, f.calls)
+	}
+	// Its own token files go.
+	file := Keychain{GOOS: "plan9", Run: f.run, LookPath: noTool, Dir: dir}
+	s, err := file.Save(context.Background(), "staging", secret.New(token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := file.Forget(context.Background(), "staging", s); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(s.TokenFile); !os.IsNotExist(err) {
+		t.Errorf("token file still there: %v", err)
+	}
+}

@@ -199,6 +199,11 @@ other one with its own tabs, and makes it the current context, so the next start
 `a` adds an organization with the same form as the first start, and the demo is there as well. An
 organization pinned by `LAZYOBS_ORG` and `LAZYOBS_TOKEN` keeps the upper hand.
 
+**Settings:** `,` opens them; every change is saved at once. For the open organization: its API
+URL, a new API token (same form; it replaces the one in the keychain), or its removal (with its
+token, when lazyobs saved it; once no organization is left, lazyobs asks for one). For lazyobs: the
+startup animation and the logo in the header (`auto`, `on`, `off`; the `logo-font` setting).
+
 lazyobs reads `~/.config/lazyobs/config.yaml` (or `$XDG_CONFIG_HOME/lazyobs/config.yaml`;
 `%AppData%\lazyobs\config.yaml` on Windows):
 

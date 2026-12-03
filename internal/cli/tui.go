@@ -13,6 +13,7 @@ import (
 
 	"github.com/CentreonLabs/lazyobs/internal/api"
 	tui "github.com/CentreonLabs/lazyobs/internal/app"
+	"github.com/CentreonLabs/lazyobs/internal/config"
 	"github.com/CentreonLabs/lazyobs/internal/obs"
 	"github.com/CentreonLabs/lazyobs/internal/obs/alerts"
 	"github.com/CentreonLabs/lazyobs/internal/obs/dashboards"
@@ -72,20 +73,21 @@ const (
 type switchTo struct {
 	context string
 	demo    bool
+	onboard bool // no organization left: ask for one
 }
 
 func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
-	if !opts.demo && a.needsOnboarding() {
-		switch outcome, err := a.onboard(ctx); {
-		case err != nil:
-			return err
-		case outcome == onboardQuit:
-			return nil
-		case outcome == onboardDemo:
-			opts.demo = true
-		}
-	}
 	for {
+		if !opts.demo && a.needsOnboarding() {
+			switch outcome, err := a.onboard(ctx); {
+			case err != nil:
+				return err
+			case outcome == onboardQuit:
+				return nil
+			case outcome == onboardDemo:
+				opts.demo = true
+			}
+		}
 		next, err := a.runSession(ctx, opts)
 		if err != nil || next == nil {
 			return err
@@ -217,10 +219,11 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
-	if hostLogoFont(a.env.Getenv) {
+	if cfg, _, err := config.ReadFile(a.configPath()); err == nil && hostLogoFont(a.env.Getenv, cfg.LogoFont) {
 		root.SetLogo(logoGlyphs)
 	}
 	root.SetContextMenu(a.orgPicker(th, current, opts.demo))
+	root.SetSettings(a.settingsWindow(ctx, th, current))
 	if anim, ok, err := a.pickSplash(opts, store); err != nil {
 		return nil, err
 	} else if ok {

@@ -139,6 +139,7 @@ type Model struct {
 	startup    []tea.Cmd // notifications queued before the program starts
 
 	modal       Modal                                                 // window over the interface, if any
+	settings    func() Modal                                          // opened by ,
 	contextMenu func() Modal                                          // opened by o or a click on the context
 	contextHit  [2]int                                                // header columns [from, to) of the context
 	result      any                                                   // set by ExitMsg
@@ -182,6 +183,9 @@ func (m *Model) Notify(level Level, format string, args ...any) {
 // SetContextMenu makes o, and a click on the context in the header, open
 // the window open returns (e.g. to switch organizations).
 func (m *Model) SetContextMenu(open func() Modal) { m.contextMenu = open }
+
+// SetSettings makes , open the window open returns.
+func (m *Model) SetSettings(open func() Modal) { m.settings = open }
 
 // Result is what ExitMsg ended the program with, nil otherwise.
 func (m *Model) Result() any { return m.result }
@@ -445,6 +449,10 @@ func (m *Model) handleGlobalKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	case key.Matches(msg, m.keys.Contexts) && m.contextMenu != nil:
 		m.showHelp = false
 		m.modal = m.contextMenu()
+		return nil, true
+	case key.Matches(msg, m.keys.Settings) && m.settings != nil:
+		m.showHelp = false
+		m.modal = m.settings()
 		return nil, true
 	case key.Matches(msg, m.keys.Signal1, m.keys.Signal2, m.keys.Signal3, m.keys.Signal4, m.keys.Signal5):
 		i := int(msg.String()[0] - '1')

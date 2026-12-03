@@ -134,3 +134,27 @@ func (k Keychain) saveFile(account string, token secret.String) (Saved, error) {
 	}
 	return Saved{TokenFile: path, Where: path}, nil
 }
+
+// Forget deletes the token saved for account, when lazyobs saved it there:
+// saved is how the configuration reads it. Tokens the user put elsewhere
+// (their own file, password manager...) are left alone.
+func (k Keychain) Forget(ctx context.Context, account string, saved Saved) error {
+	if !accountRe.MatchString(account) {
+		return fmt.Errorf("invalid name %q", account)
+	}
+	mac := "security find-generic-password -s " + Service + " -a " + account + " -w"
+	linux := "secret-tool lookup service " + Service + " account " + account
+	switch {
+	case saved.TokenCommand == mac:
+		_, err := k.Run(ctx, "", "security", "delete-generic-password", "-s", Service, "-a", account)
+		return err
+	case saved.TokenCommand == linux:
+		_, err := k.Run(ctx, "", "secret-tool", "clear", "service", Service, "account", account)
+		return err
+	case saved.TokenFile != "" && k.Dir != "" && filepath.Clean(saved.TokenFile) == filepath.Join(k.Dir, account):
+		if err := os.Remove(saved.TokenFile); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
