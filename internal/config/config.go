@@ -34,6 +34,8 @@ type File struct {
 	// LogoFont tells whether the terminal draws the Centreon logo font: auto
 	// (the default: when it is installed), on or off.
 	LogoFont string `yaml:"logo-font,omitempty"`
+	// UpdateCheck false stops lazyobs from looking for new releases.
+	UpdateCheck *bool `yaml:"update-check,omitempty"`
 }
 
 // Context is one named connection profile. At most one token source may be set.

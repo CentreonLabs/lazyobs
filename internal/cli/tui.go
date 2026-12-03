@@ -39,6 +39,7 @@ type tuiOptions struct {
 	noSplash bool
 	splash   string // overrides the splash setting of the configuration
 	notice   string // shown in the status bar once started
+	reopened bool   // after a switch of organization
 	query    string
 	rng      string
 }
@@ -97,7 +98,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		// The picked organization is now the current context: drop what
 		// the command line pinned, and the animation.
 		a.overrides.Context, a.overrides.Org, a.overrides.URL = "", "", ""
-		opts = tuiOptions{demo: next.demo, noSplash: true, notice: next.notice}
+		opts = tuiOptions{demo: next.demo, noSplash: true, notice: next.notice, reopened: true}
 	}
 }
 
@@ -221,8 +222,17 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
-	if cfg, _, err := config.ReadFile(a.configPath()); err == nil && hostLogoFont(a.env.Getenv, cfg.LogoFont) {
+	cfg, _, err := config.ReadFile(a.configPath())
+	if err != nil {
+		cfg = nil
+	}
+	if cfg != nil && hostLogoFont(a.env.Getenv, cfg.LogoFont) {
 		root.SetLogo(logoGlyphs)
+	}
+	if !opts.reopened { // once per run
+		if cmd := updateCheck(ctx, version.Version, a.updateCheckEnabled(cfg), store, time.Now(), latestRelease); cmd != nil {
+			root.Start(cmd)
+		}
 	}
 	root.SetContextMenu(a.orgPicker(th, current, opts.demo))
 	root.SetSettings(a.settingsWindow(ctx, th, current))
