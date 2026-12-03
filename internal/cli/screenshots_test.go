@@ -11,7 +11,12 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	tui "github.com/CentreonLabs/lazyobs/internal/app"
+	"github.com/CentreonLabs/lazyobs/internal/config"
 	"github.com/CentreonLabs/lazyobs/internal/source/fake"
+	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
+	"github.com/CentreonLabs/lazyobs/internal/ui/orgs"
+	"github.com/CentreonLabs/lazyobs/internal/ui/settings"
+	"github.com/CentreonLabs/lazyobs/internal/ui/splash"
 	"github.com/CentreonLabs/lazyobs/internal/ui/tabset"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 	"github.com/CentreonLabs/lazyobs/internal/ui/uitest"
@@ -70,6 +75,26 @@ func TestScreenshots(t *testing.T) {
 		{"dashboards", "lazyobs — dashboards", func(d *uitest.Driver, _ *tui.Model) {
 			d.Keys("4", "j", "enter")
 		}},
+		{"organizations", "lazyobs — organizations", func(d *uitest.Driver, _ *tui.Model) {
+			d.Keys("o")
+		}},
+		{"settings", "lazyobs — settings", func(d *uitest.Driver, _ *tui.Model) {
+			d.Keys(",")
+		}},
+	}
+	// Screens without the interface: the first start and the startup
+	// animation.
+	th := theme.New(true)
+	form := connect.New(connect.Options{Theme: th, DefaultURL: config.DefaultURL, OfferDemo: true})
+	still := map[string]struct{ title, frame string }{
+		"first-start": {"lazyobs — first start", form.View(shotCols, shotRows)},
+		"startup":     {"lazyobs — startup", splash.Invaders(th, shotCols, shotRows, "v1.0.0", splash.Tips[0], 1200*time.Millisecond)},
+	}
+	for name, s := range still {
+		path := filepath.Join(dir, name+".svg")
+		if err := os.WriteFile(path, []byte(uitest.SVG(s.frame, shotCols, shotRows, s.title)), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 	for _, s := range shots {
 		t.Run(s.name, func(t *testing.T) {
@@ -111,6 +136,24 @@ func screenshotApp(t *testing.T) (*uitest.Driver, *tui.Model) {
 		})},
 		tui.Tab{Title: "Metrics"},
 	)
+	// The organization list and the settings, as with two saved
+	// organizations; the demo is open.
+	root.SetContextMenu(func() tui.Modal {
+		return orgs.New(orgs.Options{
+			Theme: th, Demo: true,
+			Entries: []orgs.Entry{{Name: "prod", Org: "acme"}, {Name: "staging", Org: "acme-staging"}},
+		})
+	})
+	root.SetSettings(func() tui.Modal {
+		return settings.New(settings.Options{
+			Theme: th, DefaultURL: config.DefaultURL,
+			Org: &settings.Org{Name: "prod", Org: "acme", TokenWhere: "macOS Keychain"},
+			Choices: []settings.Choice{
+				{Key: "splash", Label: "Startup animation", Values: []string{"rotate", "invaders", "logo", "matrix", "off"}, Help: "each in turn, one, or none"},
+				{Key: "logo-font", Label: "Logo in the header", Values: []string{"auto", "on", "off"}, Help: "auto: when its font is installed"},
+			},
+		})
+	})
 	return uitest.New(t, root, shotCols, shotRows), root
 }
 

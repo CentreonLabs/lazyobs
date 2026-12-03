@@ -8,6 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
@@ -142,7 +143,8 @@ func (m *Model) Box(width, height int) string {
 	line := func(i int, mark, text string) string {
 		s := mark + " " + text
 		if i == m.cursor {
-			return t.Selected.Render(s)
+			// Inner colors would cut the highlight short: plain text.
+			return t.Selected.Render(ansi.Strip(s))
 		}
 		return s
 	}
