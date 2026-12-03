@@ -70,10 +70,12 @@ func (a *app) connectOrg(ctx context.Context, r connect.Request) (string, error)
 	return saved.Where, nil
 }
 
-// needsOnboarding tells whether nothing tells lazyobs which organization to
-// open: no context in the configuration and no environment variable.
+// needsOnboarding tells whether lazyobs should ask for an organization:
+// nothing tells it which one to open (no context in the configuration, no
+// environment variable) and a person is at the terminal to answer. Scripts
+// get the error explaining how to configure it instead.
 func (a *app) needsOnboarding() bool {
-	if a.overrides.Org != "" || a.overrides.Context != "" ||
+	if !a.interactive() || a.overrides.Org != "" || a.overrides.Context != "" ||
 		a.env.Getenv(config.EnvOrg) != "" || a.env.Getenv(config.EnvToken) != "" || a.env.Getenv(config.EnvContext) != "" {
 		return false
 	}

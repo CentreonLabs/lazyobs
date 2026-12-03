@@ -5,8 +5,10 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"runtime"
 
+	"github.com/charmbracelet/x/term"
 	"github.com/spf13/cobra"
 
 	"github.com/CentreonLabs/lazyobs/internal/config"
@@ -21,12 +23,17 @@ type app struct {
 	// keychain keeps the tokens entered in the interface; dir is where
 	// token files go without a system keychain. Replaced in tests.
 	keychain func(dir string) keychain.Keychain
+	// interactive tells whether a person is at a terminal: only then can
+	// lazyobs ask for an organization. Replaced in tests.
+	interactive func() bool
 }
 
 // NewRootCommand builds the lazyobs command tree.
 func NewRootCommand(env config.Env, stdout, stderr io.Writer) *cobra.Command {
 	a := &app{env: env, out: stdout, err: stderr, keychain: func(dir string) keychain.Keychain {
 		return keychain.System(runtime.GOOS, dir)
+	}, interactive: func() bool {
+		return term.IsTerminal(os.Stdin.Fd()) && term.IsTerminal(os.Stdout.Fd())
 	}}
 	var tui tuiOptions
 
