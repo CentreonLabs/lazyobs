@@ -67,7 +67,11 @@ curl -fsSL https://raw.githubusercontent.com/CentreonLabs/lazyobs/main/install.s
 ```
 
 **Update:** run the same command again; it does nothing when the latest version is already
-installed. `lazyobs --version` shows the installed one.
+installed. `lazyobs --version` shows the installed one. lazyobs looks for a new release once a day (one request to
+GitHub, nothing sent but the request) and says so in the status bar and the header (`↑ v1.2.3`);
+`update-check: false` in the configuration, or `LAZYOBS_NO_UPDATE_CHECK=1`, turns that off.
+Installing updates from lazyobs itself is planned
+([#8](https://github.com/CentreonLabs/lazyobs/issues/8)).
 
 **Centreon logo (macOS):** the script also installs a tiny font, `CentreonSymbolsColor.ttf`, into
 `~/Library/Fonts` (`LAZYOBS_NO_FONT=1` to skip it). The terminal finds the logo in it through font

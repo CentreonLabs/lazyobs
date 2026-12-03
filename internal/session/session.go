@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"time"
 )
 
 // version of the state file format.
@@ -30,6 +31,9 @@ type file struct {
 	Sessions map[string]Session `json:"sessions"`
 	// Splash is the startup animation played last, so that they take turns.
 	Splash string `json:"splash,omitempty"`
+	// When the releases were last checked, and the latest one then.
+	UpdateCheckedAt time.Time `json:"updateCheckedAt,omitzero"`
+	LatestRelease   string    `json:"latestRelease,omitempty"`
 }
 
 // Store reads and writes the state file.
@@ -80,6 +84,21 @@ func (s Store) LastSplash() string {
 		return ""
 	}
 	return f.Splash
+}
+
+// LastUpdateCheck returns when the releases were last checked and the
+// latest one then.
+func (s Store) LastUpdateCheck() (at time.Time, latest string) {
+	f, err := s.read()
+	if err != nil {
+		return time.Time{}, ""
+	}
+	return f.UpdateCheckedAt, f.LatestRelease
+}
+
+// SetUpdateCheck records a check of the releases.
+func (s Store) SetUpdateCheck(at time.Time, latest string) error {
+	return s.update(func(f *file) { f.UpdateCheckedAt, f.LatestRelease = at, latest })
 }
 
 // SetLastSplash records the startup animation just played.

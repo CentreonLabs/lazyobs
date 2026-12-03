@@ -467,3 +467,15 @@ func TestModalAnswersToBackgroundResultsAreKept(t *testing.T) {
 		t.Errorf("the window's command was lost: result = %v", root.Result())
 	}
 }
+
+func TestUpdateAvailable(t *testing.T) {
+	d := start(t, 120, 20, logsview.Options{})
+	d.Send(app.UpdateAvailableMsg{Version: "v0.4.0", Current: "v0.3.0", Hint: "run the install command again"})
+	s := d.Screen()
+	if !strings.Contains(lines(s)[0], "↑ v0.4.0  demo · my-org") {
+		t.Errorf("header:\n%s", lines(s)[0])
+	}
+	if !strings.Contains(s, "lazyobs v0.4.0 is out (you have v0.3.0): run the install command again") {
+		t.Errorf("notice:\n%s", s)
+	}
+}

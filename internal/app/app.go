@@ -71,6 +71,9 @@ type ExitMsg struct{ Result any }
 // Exit returns a command ending the program with result.
 func Exit(result any) tea.Cmd { return func() tea.Msg { return ExitMsg{result} } }
 
+// UpdateAvailableMsg says that a newer release of lazyobs is out.
+type UpdateAvailableMsg struct{ Version, Current, Hint string }
+
 // Tab is an entry of the header. A nil View marks a signal not available yet.
 type Tab struct {
 	Title string
@@ -142,6 +145,7 @@ type Model struct {
 	settings    func() Modal                                          // opened by ,
 	contextMenu func() Modal                                          // opened by o or a click on the context
 	contextHit  [2]int                                                // header columns [from, to) of the context
+	newRelease  string                                                // newer release, shown in the header
 	result      any                                                   // set by ExitMsg
 	logo        string                                                // drawn before the name in the header
 	tabTitle    string                                                // last sent to the terminal
@@ -183,6 +187,9 @@ func (m *Model) Notify(level Level, format string, args ...any) {
 // SetContextMenu makes o, and a click on the context in the header, open
 // the window open returns (e.g. to switch organizations).
 func (m *Model) SetContextMenu(open func() Modal) { m.contextMenu = open }
+
+// Start runs cmd when the program starts, e.g. a check in the background.
+func (m *Model) Start(cmd tea.Cmd) { m.startup = append(m.startup, cmd) }
 
 // SetSettings makes , open the window open returns.
 func (m *Model) SetSettings(open func() Modal) { m.settings = open }
@@ -257,6 +264,9 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case ExitMsg:
 		m.result = msg.Result
 		return m, tea.Quit
+	case UpdateAvailableMsg:
+		m.newRelease = msg.Version
+		return m, Notify(LevelInfo, "lazyobs %s is out (you have %s): %s", msg.Version, msg.Current, msg.Hint)
 	}
 	if m.modal != nil {
 		cmd, handled := m.updateModal(msg)
@@ -688,13 +698,17 @@ func (m *Model) renderHeader() string {
 		label += " ▾" // it opens a menu
 	}
 	right := t.Dim.Render(label + " ")
-	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right)
+	badge := ""
+	if m.newRelease != "" {
+		badge = t.Key.Render("↑ "+m.newRelease) + "  "
+	}
+	gap := m.width - lipgloss.Width(left) - lipgloss.Width(badge) - lipgloss.Width(right)
 	if gap < 1 {
 		m.contextHit = [2]int{}
 		return ansi.Truncate(left, m.width, "…")
 	}
 	m.contextHit = [2]int{m.width - lipgloss.Width(right), m.width}
-	return left + strings.Repeat(" ", gap) + right
+	return left + strings.Repeat(" ", gap) + badge + right
 }
 
 func (m *Model) renderStatus() string {
