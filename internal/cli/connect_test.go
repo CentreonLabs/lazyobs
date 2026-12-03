@@ -11,10 +11,13 @@ import (
 	"strings"
 	"testing"
 
+	tui "github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/config"
 	"github.com/CentreonLabs/lazyobs/internal/keychain"
 	"github.com/CentreonLabs/lazyobs/internal/secret"
 	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
+	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
+	"github.com/CentreonLabs/lazyobs/internal/ui/uitest"
 )
 
 const testToken = "connect-test-token"
@@ -75,6 +78,28 @@ func TestConnectOrgSavesAContext(t *testing.T) {
 	}
 	if a.needsOnboarding() {
 		t.Error("a context exists now")
+	}
+}
+
+func TestOrgPickerSwitchSavesTheCurrentContext(t *testing.T) {
+	cfg := filepath.Join(t.TempDir(), "config.yaml")
+	if err := os.WriteFile(cfg, []byte("current-context: a\ncontexts:\n  a:\n    org: org-a\n    token-file: /dev/null\n  b:\n    org: org-b\n    token-file: /dev/null\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := testApp(t, cfg)
+	picker := a.orgPicker(theme.New(true), "a", false)()
+	picker, _ = picker.Update(uitest.Key("j"))
+	_, cmd := picker.Update(uitest.Key("enter"))
+	if cmd == nil {
+		t.Fatal("no command")
+	}
+	exit, ok := cmd().(tui.ExitMsg)
+	if !ok || exit.Result != (switchTo{context: "b"}) {
+		t.Fatalf("msg = %#v", exit)
+	}
+	f, _, err := config.ReadFile(cfg)
+	if err != nil || f.CurrentContext != "b" {
+		t.Errorf("current-context = %q, %v", f.CurrentContext, err)
 	}
 }
 

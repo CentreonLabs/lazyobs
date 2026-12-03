@@ -49,6 +49,28 @@ type Badger interface {
 // (pointer moves, with or without a button held) and tea.MouseReleaseMsg, with coordinates relative
 // to their body (0,0 is the top-left cell of the body).
 
+// Modal is a window over the interface, such as a picker or a form: while
+// it is open, it gets the key presses, clicks and pastes; other messages go
+// both to it and to the views.
+type Modal interface {
+	// Update handles a message; returning a nil Modal closes the window.
+	Update(msg tea.Msg) (Modal, tea.Cmd)
+	// Box draws the window; the root centers it over the interface.
+	Box(width, height int) string
+}
+
+// OpenModalMsg opens a window over the interface.
+type OpenModalMsg struct{ Modal Modal }
+
+// OpenModal returns a command opening m over the interface.
+func OpenModal(m Modal) tea.Cmd { return func() tea.Msg { return OpenModalMsg{m} } }
+
+// ExitMsg ends the program; Result tells the caller what to do next.
+type ExitMsg struct{ Result any }
+
+// Exit returns a command ending the program with result.
+func Exit(result any) tea.Cmd { return func() tea.Msg { return ExitMsg{result} } }
+
 // Tab is an entry of the header. A nil View marks a signal not available yet.
 type Tab struct {
 	Title string
@@ -116,6 +138,10 @@ type Model struct {
 	signalHits [][2]int  // header columns [from, to) of each signal tab
 	startup    []tea.Cmd // notifications queued before the program starts
 
+	modal       Modal                                                 // window over the interface, if any
+	contextMenu func() Modal                                          // opened by o or a click on the context
+	contextHit  [2]int                                                // header columns [from, to) of the context
+	result      any                                                   // set by ExitMsg
 	logo        string                                                // drawn before the name in the header
 	tabTitle    string                                                // last sent to the terminal
 	splash      func(width, height int, elapsed time.Duration) string // startup screen, nil once dismissed
@@ -152,6 +178,13 @@ func New(context string, th *theme.Theme, tabs ...Tab) *Model {
 func (m *Model) Notify(level Level, format string, args ...any) {
 	m.startup = append(m.startup, Notify(level, format, args...))
 }
+
+// SetContextMenu makes o, and a click on the context in the header, open
+// the window open returns (e.g. to switch organizations).
+func (m *Model) SetContextMenu(open func() Modal) { m.contextMenu = open }
+
+// Result is what ExitMsg ended the program with, nil otherwise.
+func (m *Model) Result() any { return m.result }
 
 // SetLogo draws logo (a few cells, e.g. glyphs of a symbol font) before
 // the name in the header.
@@ -212,6 +245,19 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg.(type) {
 	case tea.KeyPressMsg, tea.MouseClickMsg:
 		clear(m.dismissed) // errors following an action of the user show again
+	}
+	switch msg := msg.(type) {
+	case OpenModalMsg:
+		m.modal = msg.Modal
+		return m, nil
+	case ExitMsg:
+		m.result = msg.Result
+		return m, tea.Quit
+	}
+	if m.modal != nil {
+		if cmd, handled := m.updateModal(msg); handled {
+			return m, cmd
+		}
 	}
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
@@ -396,6 +442,10 @@ func (m *Model) handleGlobalKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return nil, true
 	case key.Matches(msg, m.keys.Quit):
 		return tea.Quit, true
+	case key.Matches(msg, m.keys.Contexts) && m.contextMenu != nil:
+		m.showHelp = false
+		m.modal = m.contextMenu()
+		return nil, true
 	case key.Matches(msg, m.keys.Signal1, m.keys.Signal2, m.keys.Signal3, m.keys.Signal4, m.keys.Signal5):
 		i := int(msg.String()[0] - '1')
 		if i >= len(m.tabs) || m.tabs[i].View == nil {
@@ -405,6 +455,27 @@ func (m *Model) handleGlobalKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 		return nil, true
 	}
 	return nil, false
+}
+
+// updateModal gives msg to the open window. Input is for it alone (but
+// ctrl+c still quits); other messages also go on to the views.
+func (m *Model) updateModal(msg tea.Msg) (tea.Cmd, bool) {
+	switch msg := msg.(type) {
+	case tea.KeyPressMsg:
+		if key.Matches(msg, m.keys.ForceQ) {
+			return tea.Quit, true
+		}
+	case tea.MouseMotionMsg, tea.MouseReleaseMsg, tea.MouseWheelMsg:
+		return nil, true // the window does not follow the pointer
+	case tea.MouseClickMsg, tea.PasteMsg:
+	default:
+		var cmd tea.Cmd
+		m.modal, cmd = m.modal.Update(msg)
+		return cmd, false
+	}
+	var cmd tea.Cmd
+	m.modal, cmd = m.modal.Update(msg)
+	return cmd, true
 }
 
 // bodyMouse converts screen coordinates to the view body's (below the
@@ -417,8 +488,14 @@ func (m *Model) bodyMouse(mouse tea.Mouse) (tea.Mouse, bool) {
 	return mouse, true
 }
 
-// clickHeader shows the signal whose tab is under column x.
+// clickHeader shows the signal whose tab is under column x, or opens the
+// context menu.
 func (m *Model) clickHeader(x int) tea.Cmd {
+	if m.contextMenu != nil && x >= m.contextHit[0] && x < m.contextHit[1] {
+		m.showHelp = false
+		m.modal = m.contextMenu()
+		return nil
+	}
 	for i, h := range m.signalHits {
 		if x < h[0] || x >= h[1] {
 			continue
@@ -513,6 +590,14 @@ func (m *Model) render() string {
 	}
 	body = lipgloss.NewStyle().Width(m.width).Height(bodyHeight).MaxHeight(bodyHeight).Render(body)
 	screen := lipgloss.JoinVertical(lipgloss.Left, header, body, status)
+	if m.modal != nil {
+		lines := strings.Split(screen, "\n")
+		box := strings.Split(m.modal.Box(m.width, m.height), "\n")
+		x := max((m.width-ansi.StringWidth(box[0]))/2, 0)
+		y := max((m.height-len(box))/2, 0)
+		draw.Overlay(lines, box, x, y)
+		screen = strings.Join(lines, "\n")
+	}
 	if len(m.popup) > 0 {
 		lines := strings.Split(screen, "\n")
 		box := m.renderPopup()
@@ -580,11 +665,17 @@ func (m *Model) renderHeader() string {
 		parts = append(parts, part)
 	}
 	left := lipgloss.JoinHorizontal(lipgloss.Top, parts...)
-	right := t.Dim.Render(m.context + " ")
+	label := m.context
+	if m.contextMenu != nil {
+		label += " ▾" // it opens a menu
+	}
+	right := t.Dim.Render(label + " ")
 	gap := m.width - lipgloss.Width(left) - lipgloss.Width(right)
 	if gap < 1 {
+		m.contextHit = [2]int{}
 		return ansi.Truncate(left, m.width, "…")
 	}
+	m.contextHit = [2]int{m.width - lipgloss.Width(right), m.width}
 	return left + strings.Repeat(" ", gap) + right
 }
 
