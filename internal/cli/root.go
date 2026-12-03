@@ -5,10 +5,12 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"runtime"
 
 	"github.com/spf13/cobra"
 
 	"github.com/CentreonLabs/lazyobs/internal/config"
+	"github.com/CentreonLabs/lazyobs/internal/keychain"
 	"github.com/CentreonLabs/lazyobs/internal/version"
 )
 
@@ -16,11 +18,16 @@ type app struct {
 	env       config.Env
 	out, err  io.Writer
 	overrides config.Overrides
+	// keychain keeps the tokens entered in the interface; dir is where
+	// token files go without a system keychain. Replaced in tests.
+	keychain func(dir string) keychain.Keychain
 }
 
 // NewRootCommand builds the lazyobs command tree.
 func NewRootCommand(env config.Env, stdout, stderr io.Writer) *cobra.Command {
-	a := &app{env: env, out: stdout, err: stderr}
+	a := &app{env: env, out: stdout, err: stderr, keychain: func(dir string) keychain.Keychain {
+		return keychain.System(runtime.GOOS, dir)
+	}}
 	var tui tuiOptions
 
 	root := &cobra.Command{

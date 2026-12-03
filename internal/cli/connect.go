@@ -1,0 +1,143 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/CentreonLabs/lazyobs/internal/api"
+	"github.com/CentreonLabs/lazyobs/internal/config"
+	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
+	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
+)
+
+// checkOrg runs an empty search: it fails on a wrong organization code or
+// token (the platform answers 401 to both).
+func checkOrg(ctx context.Context, url, org string, r connect.Request) error {
+	client, err := api.New(url, org, r.Token)
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
+	defer cancel()
+	start := int64(-60)
+	if _, err := client.SearchLogs(ctx, api.LogSearchRequest{Query: "*", Start: &start, MaxHits: 0}); err != nil {
+		return fmt.Errorf("cannot reach organization %q: %w", org, err)
+	}
+	return nil
+}
+
+// connectOrg checks an organization, keeps its token in the keychain and
+// saves it as the current context of the configuration.
+func (a *app) connectOrg(ctx context.Context, r connect.Request) (string, error) {
+	url := r.URL
+	if url == "" {
+		url = config.DefaultURL
+	}
+	if err := checkOrg(ctx, url, r.Org, r); err != nil {
+		return "", err
+	}
+	path := a.configPath()
+	kc := a.keychain(filepath.Join(filepath.Dir(path), "tokens"))
+	saved, err := kc.Save(ctx, r.Name, r.Token)
+	if err != nil {
+		return "", fmt.Errorf("could not keep the token: %w", err)
+	}
+	u := config.ContextUpdate{Org: &r.Org}
+	if r.URL != "" {
+		u.URL = &r.URL
+	}
+	if saved.TokenCommand != "" {
+		u.TokenCommand = &saved.TokenCommand
+	} else {
+		u.TokenFile = &saved.TokenFile
+	}
+	if err := config.SetContext(path, r.Name, u); err != nil {
+		return "", err
+	}
+	if err := config.UseContext(path, r.Name); err != nil {
+		return "", err
+	}
+	return saved.Where, nil
+}
+
+// needsOnboarding tells whether nothing tells lazyobs which organization to
+// open: no context in the configuration and no environment variable.
+func (a *app) needsOnboarding() bool {
+	if a.overrides.Org != "" || a.overrides.Context != "" ||
+		a.env.Getenv(config.EnvOrg) != "" || a.env.Getenv(config.EnvToken) != "" || a.env.Getenv(config.EnvContext) != "" {
+		return false
+	}
+	f, _, err := config.ReadFile(a.configPath())
+	return err == nil && len(f.Contexts) == 0
+}
+
+// onboarding is the result of the first start screen.
+type onboarding int
+
+const (
+	onboardQuit onboarding = iota
+	onboardConnected
+	onboardDemo
+)
+
+// onboard runs the connection form alone, full screen.
+func (a *app) onboard(ctx context.Context) (onboarding, error) {
+	th := theme.New(true)
+	m := &onboardModel{theme: th}
+	m.form = connect.New(connect.Options{
+		Theme: th, DefaultURL: config.DefaultURL, OfferDemo: true, Connect: a.connectOrg,
+	})
+	if _, err := tea.NewProgram(m, tea.WithContext(ctx)).Run(); err != nil &&
+		!errors.Is(err, tea.ErrProgramKilled) && !errors.Is(err, tea.ErrInterrupted) {
+		return onboardQuit, err
+	}
+	if m.done != nil {
+		fmt.Fprintf(a.out, "Connected to %s; the token is in the %s.\n", m.done.Org, m.done.Where)
+	}
+	return m.outcome, nil
+}
+
+type onboardModel struct {
+	theme         *theme.Theme
+	form          *connect.Model
+	width, height int
+	outcome       onboarding
+	done          *connect.DoneMsg
+}
+
+func (m *onboardModel) Init() tea.Cmd {
+	return tea.Batch(tea.RequestBackgroundColor, m.form.Init())
+}
+
+func (m *onboardModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
+	switch msg := msg.(type) {
+	case tea.WindowSizeMsg:
+		m.width, m.height = msg.Width, msg.Height
+		return m, nil
+	case tea.BackgroundColorMsg:
+		*m.theme = *theme.New(msg.IsDark())
+		return m, nil
+	case connect.DoneMsg:
+		m.outcome, m.done = onboardConnected, &msg
+		return m, tea.Quit
+	case connect.DemoMsg:
+		m.outcome = onboardDemo
+		return m, tea.Quit
+	case tea.KeyPressMsg:
+		if msg.String() == "ctrl+c" {
+			return m, tea.Quit
+		}
+	}
+	return m, m.form.Update(msg)
+}
+
+func (m *onboardModel) View() tea.View {
+	v := tea.NewView(m.form.View(m.width, m.height))
+	v.AltScreen = true
+	v.WindowTitle = "lazyobs — connect to an organization"
+	return v
+}
