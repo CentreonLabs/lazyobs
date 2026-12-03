@@ -28,6 +28,9 @@ const (
 type File struct {
 	CurrentContext string             `yaml:"current-context"`
 	Contexts       map[string]Context `yaml:"contexts"`
+	// Splash is the startup animation: rotate (the default: each in turn),
+	// off, or the name of one.
+	Splash string `yaml:"splash,omitempty"`
 }
 
 // Context is one named connection profile. At most one token source may be set.

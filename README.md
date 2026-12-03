@@ -103,10 +103,13 @@ lazyobs --range 24h --query 'severity_text:ERROR'
 lazyobs --range '2026-11-03 13:00 .. 2026-11-03 14:00'
 lazyobs --context staging
 lazyobs --demo                                   # try it without an account
-lazyobs --no-splash                              # skip the Centreon logo at startup
+lazyobs --splash matrix                          # a given startup animation (--no-splash: none)
 ```
 
-The Centreon logo shows for 3.5 s at startup while the first search runs; any key skips it.
+A short animation plays at startup while the first search runs, a different one each time: bug
+invaders shot down by the Centreon logo, the logo drawing itself, or a rain of logs. Any key skips
+it. `splash: logo` (or `invaders`, `matrix`, `off`; `rotate` by default) in the configuration file
+keeps one.
 
 | Keys                                            | Action                                                                           |
 | ----------------------------------------------- | -------------------------------------------------------------------------------- |
@@ -194,6 +197,7 @@ contexts:
     url: https://api.euwest1.obs.mycentreon.com # optional, this is the default
     org: my-org
     token-file: ~/.config/lazyobs/token # or token: / token-command:
+splash: rotate # startup animation: rotate (each in turn), invaders, logo, matrix or off
 ```
 
 Set it up from the command line, kubectl-style:

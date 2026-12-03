@@ -55,7 +55,8 @@ context of the configuration file.`,
 
 	root.Flags().BoolVar(&tui.demo, "demo", false, "explore synthetic data without connecting to the platform")
 	root.Flags().BoolVar(&tui.fresh, "fresh", false, "start a new session instead of reopening the last one's tabs")
-	root.Flags().BoolVar(&tui.noSplash, "no-splash", false, "start without showing the Centreon logo")
+	root.Flags().BoolVar(&tui.noSplash, "no-splash", false, "start without the startup animation")
+	root.Flags().StringVar(&tui.splash, "splash", "", "startup animation: invaders, logo, matrix, rotate (each in turn) or off")
 	root.Flags().StringVarP(&tui.query, "query", "q", "", "initial query (Quickwit syntax)")
 	root.Flags().StringVarP(&tui.rng, "range", "r", "", `initial time range: 15m, 24h, 7d or "2026-11-03 13:00 .. 2026-11-03 14:00"`)
 

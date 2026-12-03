@@ -43,21 +43,6 @@ var (
 	blinkEvery = 250 * time.Millisecond
 )
 
-const appName = "lazyobs"
-
-// Tips are shown under the logo, one at a time.
-var Tips = []string{
-	"press L in the logs for live mode, like tail -f",
-	"press T on a log to open its trace",
-	"press a and ask in plain words: errors from checkout in the last hour",
-	"drag on the chart to zoom on a time span",
-	"press b to see the top values of a field",
-	"press ? anywhere for every shortcut",
-	"press m in the traces for the service map",
-	"press 4 for the dashboards of your organization",
-	"ctrl+t opens a new tab, < and > switch between them",
-}
-
 // arcOf tells the arc of a pixel from its distance to the center (0 at the
 // center, 1 at the middle of a side): 0 outer, 1 middle, 2 inner.
 func arcOf(r float64) int {
@@ -78,8 +63,6 @@ func progress(x, y, size int) (arc int, along float64) {
 	deg := math.Mod(math.Atan2(dy, dx)*180/math.Pi-arcStart+720, 360)
 	return arcOf(math.Hypot(dx, dy) / half), min(deg/arcSpan, 1)
 }
-
-func clamp01(f float64) float64 { return max(0, min(f, 1)) }
 
 // drawn is how much of an arc shows at time t, from 0 to 1, easing out.
 func drawn(arc int, t time.Duration) float64 {

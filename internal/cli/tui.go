@@ -36,15 +36,13 @@ type tuiOptions struct {
 	demo     bool
 	fresh    bool // ignore the saved session
 	noSplash bool
+	splash   string // overrides the splash setting of the configuration
 	query    string
 	rng      string
 }
 
-// The startup screen: the log rain, unless a key is pressed.
-const (
-	splashTime  = splash.RainLength
-	splashFrame = 50 * time.Millisecond
-)
+// splashFrame is the redraw period of the startup animations.
+const splashFrame = 50 * time.Millisecond
 
 // logSource is what the logs view needs from a backend.
 type logSource interface {
@@ -189,11 +187,13 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 	if hostLogoFont(a.env.Getenv) {
 		root.SetLogo(logoGlyphs)
 	}
-	if !opts.noSplash {
+	if anim, ok, err := a.pickSplash(opts, store); err != nil {
+		return err
+	} else if ok {
 		tip := splash.Tips[rand.IntN(len(splash.Tips))] //nolint:gosec // not for security
 		root.SetSplash(func(w, h int, at time.Duration) string {
-			return splash.LogRain(th, w, h, version.Version, tip, at)
-		}, splashTime, splashFrame)
+			return anim.Frame(th, w, h, version.Version, tip, at)
+		}, anim.Length, splashFrame)
 	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)

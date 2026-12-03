@@ -76,3 +76,22 @@ func TestDefaultPath(t *testing.T) {
 		t.Errorf("fallback = %q", p)
 	}
 }
+
+func TestLastSplash(t *testing.T) {
+	s := session.Store{Path: filepath.Join(t.TempDir(), "state.json")}
+	if got := s.LastSplash(); got != "" {
+		t.Errorf("empty store: %q", got)
+	}
+	if err := s.Save("ctx", session.Session{Tabs: []json.RawMessage{[]byte(`{}`)}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetLastSplash("matrix"); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.LastSplash(); got != "matrix" {
+		t.Errorf("last splash = %q", got)
+	}
+	if _, ok, _ := s.Load("ctx"); !ok {
+		t.Error("recording the splash must keep the sessions")
+	}
+}

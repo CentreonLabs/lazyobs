@@ -169,10 +169,6 @@ func decodeAt(from time.Duration, i int, salt uint64) time.Duration {
 	return from + time.Duration(i)*letterLag + jitter
 }
 
-func clamp01(f float64) float64 { return max(0, min(f, 1)) }
-
-const appName = "lazyobs"
-
 // LogRain renders the frame of the log rain at time t, filling
 // width×height: the rain, and the logo, name, tagline and tip decoding in
 // the middle.
@@ -295,17 +291,4 @@ func tipLine(tip string) string {
 		return ""
 	}
 	return "tip: " + tip
-}
-
-// Tips are shown under the logo, one at a time.
-var Tips = []string{
-	"press L in the logs for live mode, like tail -f",
-	"press T on a log to open its trace",
-	"press a and ask in plain words: errors from checkout in the last hour",
-	"drag on the chart to zoom on a time span",
-	"press b to see the top values of a field",
-	"press ? anywhere for every shortcut",
-	"press m in the traces for the service map",
-	"press 4 for the dashboards of your organization",
-	"ctrl+t opens a new tab, < and > switch between them",
 }
