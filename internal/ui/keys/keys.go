@@ -6,27 +6,29 @@ import "charm.land/bubbles/v2/key"
 
 // Global are the bindings available in every view.
 type Global struct {
-	Quit    key.Binding
-	Help    key.Binding
-	Signal1 key.Binding
-	Signal2 key.Binding
-	Signal3 key.Binding
-	Signal4 key.Binding
-	Signal5 key.Binding
-	ForceQ  key.Binding
+	Quit     key.Binding
+	Help     key.Binding
+	Signal1  key.Binding
+	Signal2  key.Binding
+	Signal3  key.Binding
+	Signal4  key.Binding
+	Signal5  key.Binding
+	Contexts key.Binding
+	ForceQ   key.Binding
 }
 
 // DefaultGlobal returns the global bindings.
 func DefaultGlobal() Global {
 	return Global{
-		Quit:    key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
-		ForceQ:  key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
-		Help:    key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "toggle help")),
-		Signal1: key.NewBinding(key.WithKeys("1"), key.WithHelp("1", "logs screen (or click its tab)")),
-		Signal2: key.NewBinding(key.WithKeys("2"), key.WithHelp("2", "traces screen")),
-		Signal3: key.NewBinding(key.WithKeys("3"), key.WithHelp("3", "alerts screen")),
-		Signal4: key.NewBinding(key.WithKeys("4"), key.WithHelp("4", "dashboards screen")),
-		Signal5: key.NewBinding(key.WithKeys("5"), key.WithHelp("5", "metrics screen")),
+		Quit:     key.NewBinding(key.WithKeys("q"), key.WithHelp("q", "quit")),
+		ForceQ:   key.NewBinding(key.WithKeys("ctrl+c"), key.WithHelp("ctrl+c", "quit")),
+		Help:     key.NewBinding(key.WithKeys("?"), key.WithHelp("?", "toggle help")),
+		Signal1:  key.NewBinding(key.WithKeys("1"), key.WithHelp("1", "logs screen (or click its tab)")),
+		Signal2:  key.NewBinding(key.WithKeys("2"), key.WithHelp("2", "traces screen")),
+		Signal3:  key.NewBinding(key.WithKeys("3"), key.WithHelp("3", "alerts screen")),
+		Signal4:  key.NewBinding(key.WithKeys("4"), key.WithHelp("4", "dashboards screen")),
+		Signal5:  key.NewBinding(key.WithKeys("5"), key.WithHelp("5", "metrics screen")),
+		Contexts: key.NewBinding(key.WithKeys("o"), key.WithHelp("o", "organizations: switch, add (or click the name, top right)")),
 	}
 }
 
@@ -35,7 +37,7 @@ func (g Global) ShortHelp() []key.Binding { return []key.Binding{g.Help, g.Quit}
 
 // FullHelp implements help.KeyMap.
 func (g Global) FullHelp() [][]key.Binding {
-	return [][]key.Binding{{g.Signal1, g.Signal2, g.Signal3, g.Signal4, g.Signal5}, {g.Help, g.Quit, g.ForceQ}}
+	return [][]key.Binding{{g.Signal1, g.Signal2, g.Signal3, g.Signal4, g.Signal5}, {g.Contexts, g.Help, g.Quit, g.ForceQ}}
 }
 
 // List are the bindings to move through a list or a scrollable panel.

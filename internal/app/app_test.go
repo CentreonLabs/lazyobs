@@ -389,3 +389,54 @@ func TestLogoInTheHeader(t *testing.T) {
 		t.Errorf("click on the moved tab:\n%s", s)
 	}
 }
+
+// echoModal records what it gets and closes on esc; x exits the program.
+type echoModal struct{ got *[]string }
+
+func (e echoModal) Update(msg tea.Msg) (app.Modal, tea.Cmd) {
+	if k, ok := msg.(tea.KeyPressMsg); ok {
+		*e.got = append(*e.got, k.String())
+		switch k.String() {
+		case "esc":
+			return nil, nil
+		case "x":
+			return e, app.Exit("switch")
+		}
+	}
+	return e, nil
+}
+
+func (e echoModal) Box(int, int) string {
+	return "╭──────╮\n│ MENU │\n╰──────╯"
+}
+
+func TestContextMenu(t *testing.T) {
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("prod · acme", th,
+		app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+		app.Tab{Title: "Traces", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
+	)
+	var got []string
+	root.SetContextMenu(func() app.Modal { return echoModal{&got} })
+	d := uitest.New(t, root, 100, 20)
+	if s := d.Screen(); !strings.Contains(lines(s)[0], "prod · acme ▾") {
+		t.Fatalf("the context shows it opens a menu:\n%s", s)
+	}
+	d.Keys("o", "2", "esc") // keys go to the window while it is open
+	if root.Active() != 0 || strings.Join(got, ",") != "2,esc" {
+		t.Errorf("active = %d, window got %v", root.Active(), got)
+	}
+	if s := d.Screen(); strings.Contains(s, "MENU") {
+		t.Errorf("esc closed the window:\n%s", s)
+	}
+	x, _, _ := d.Find("prod · acme")
+	d.Click(x+2, 0, tea.MouseLeft, 0) // a click on the context opens it too
+	if s := d.Screen(); !strings.Contains(s, "│ MENU │") {
+		t.Fatalf("click on the context:\n%s", s)
+	}
+	d.Keys("x")
+	if root.Result() != "switch" {
+		t.Errorf("result = %v", root.Result())
+	}
+}

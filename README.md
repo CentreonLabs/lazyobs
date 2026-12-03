@@ -193,6 +193,12 @@ token goes to the system keychain (macOS Keychain, or the Secret Service through
 Linux; a file only you can read otherwise) and the configuration only holds the command that reads
 it back. `ctrl+d` on that screen tries the demo instead.
 
+**Several organizations:** `o` (or a click on the organization, top right) lists the saved ones.
+`enter` opens another one: lazyobs saves the tabs of the current organization, reopens on the
+other one with its own tabs, and makes it the current context, so the next start opens it too.
+`a` adds an organization with the same form as the first start, and the demo is there as well. An
+organization pinned by `LAZYOBS_ORG` and `LAZYOBS_TOKEN` keeps the upper hand.
+
 lazyobs reads `~/.config/lazyobs/config.yaml` (or `$XDG_CONFIG_HOME/lazyobs/config.yaml`;
 `%AppData%\lazyobs\config.yaml` on Windows):
 

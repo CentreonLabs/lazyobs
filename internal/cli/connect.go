@@ -9,8 +9,10 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/CentreonLabs/lazyobs/internal/api"
+	tui "github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/config"
 	"github.com/CentreonLabs/lazyobs/internal/ui/connect"
+	"github.com/CentreonLabs/lazyobs/internal/ui/orgs"
 	"github.com/CentreonLabs/lazyobs/internal/ui/theme"
 )
 
@@ -140,4 +142,41 @@ func (m *onboardModel) View() tea.View {
 	v.AltScreen = true
 	v.WindowTitle = "lazyobs — connect to an organization"
 	return v
+}
+
+// orgPicker returns the organization picker of a session on current (a
+// context name, empty for the environment) or on the demo.
+func (a *app) orgPicker(th *theme.Theme, current string, demo bool) func() tui.Modal {
+	return func() tui.Modal {
+		path := a.configPath()
+		f, _, err := config.ReadFile(path)
+		if err != nil {
+			f = &config.File{}
+		}
+		var entries []orgs.Entry
+		for _, name := range f.Names() {
+			c := f.Contexts[name]
+			url := c.URL
+			if url == config.DefaultURL {
+				url = ""
+			}
+			entries = append(entries, orgs.Entry{Name: name, Org: c.Org, URL: url})
+		}
+		return orgs.New(orgs.Options{
+			Theme: th, Entries: entries, Current: current, Demo: demo,
+			NewForm: func() *connect.Model {
+				return connect.New(connect.Options{
+					Theme: th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
+					Exists: func(name string) bool { _, ok := f.Contexts[name]; return ok },
+				})
+			},
+			Switch: func(name string) tea.Cmd {
+				if err := config.UseContext(path, name); err != nil {
+					return tui.Notify(tui.LevelError, "could not switch: %v", err)
+				}
+				return tui.Exit(switchTo{context: name})
+			},
+			OpenDemo: func() tea.Cmd { return tui.Exit(switchTo{demo: true}) },
+		})
+	}
 }

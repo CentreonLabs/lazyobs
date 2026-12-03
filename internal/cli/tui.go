@@ -67,12 +67,44 @@ const (
 	signalDashboards = "Dashboards"
 )
 
+// switchTo is how a session ends when the user picks another organization
+// (or the demo): lazyobs opens it right away.
+type switchTo struct {
+	context string
+	demo    bool
+}
+
 func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
+	if !opts.demo && a.needsOnboarding() {
+		switch outcome, err := a.onboard(ctx); {
+		case err != nil:
+			return err
+		case outcome == onboardQuit:
+			return nil
+		case outcome == onboardDemo:
+			opts.demo = true
+		}
+	}
+	for {
+		next, err := a.runSession(ctx, opts)
+		if err != nil || next == nil {
+			return err
+		}
+		// The picked organization is now the current context: drop what
+		// the command line pinned, and the animation.
+		a.overrides.Context, a.overrides.Org, a.overrides.URL = "", "", ""
+		opts = tuiOptions{demo: next.demo, noSplash: true}
+	}
+}
+
+// runSession runs the interface on one organization (or the demo) until the
+// user quits, or picks another one.
+func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error) {
 	rng := logsview.DefaultRange
 	if opts.rng != "" {
 		var err error
 		if rng, err = obs.ParseTimeRange(opts.rng, time.Local); err != nil {
-			return err
+			return nil, err
 		}
 	}
 
@@ -86,16 +118,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		label      string
 		sessionKey string // what the saved session belongs to
 	)
-	if !opts.demo && a.needsOnboarding() {
-		switch outcome, err := a.onboard(ctx); {
-		case err != nil:
-			return err
-		case outcome == onboardQuit:
-			return nil
-		case outcome == onboardDemo:
-			opts.demo = true
-		}
-	}
+	current := ""
 	if opts.demo {
 		seed := uint64(time.Now().UnixNano()) //nolint:gosec // seed only
 		f, ft := fake.NewLogs(seed, nil), fake.NewTraces(seed, nil)
@@ -110,17 +133,17 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 	} else {
 		r, err := a.resolve(ctx)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		client, err := api.New(r.URL, r.Org, r.Token)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		src, tsrc, asrc = remote.NewLogs(client, nil), remote.NewTraces(client, nil), remote.NewAlerts(client)
 		dsrc = remote.NewDashboards(client)
 		translator = remote.NewTranslator(client, nil)
 		fields = remote.NewFields(client)
-		label = r.Org
+		label, current = r.Org, r.Context
 		sessionKey = "org:" + r.Org + "@" + r.URL
 		if r.Context != "" {
 			label = fmt.Sprintf("%s · %s", r.Context, r.Org)
@@ -197,8 +220,9 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 	if hostLogoFont(a.env.Getenv) {
 		root.SetLogo(logoGlyphs)
 	}
+	root.SetContextMenu(a.orgPicker(th, current, opts.demo))
 	if anim, ok, err := a.pickSplash(opts, store); err != nil {
-		return err
+		return nil, err
 	} else if ok {
 		tip := splash.Tips[rand.IntN(len(splash.Tips))] //nolint:gosec // not for security
 		root.SetSplash(func(w, h int, at time.Duration) string {
@@ -226,9 +250,12 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		}
 	}
 	if runErr != nil && !errors.Is(runErr, tea.ErrProgramKilled) && !errors.Is(runErr, tea.ErrInterrupted) {
-		return runErr
+		return nil, runErr
 	}
-	return nil
+	if next, ok := root.Result().(switchTo); ok {
+		return &next, nil
+	}
+	return nil, nil
 }
 
 // linkSignals lets each view open the other signal: a log's trace in a new
