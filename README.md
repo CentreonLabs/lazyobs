@@ -187,6 +187,12 @@ shows only that level when the terminal forwards it.
 
 ## Configuration
 
+**First start:** without any configuration, lazyobs asks for the code of your organization and an
+API token (masked as you type, or pasted), checks them against the platform and saves them: the
+token goes to the system keychain (macOS Keychain, or the Secret Service through `secret-tool` on
+Linux; a file only you can read otherwise) and the configuration only holds the command that reads
+it back. `ctrl+d` on that screen tries the demo instead.
+
 lazyobs reads `~/.config/lazyobs/config.yaml` (or `$XDG_CONFIG_HOME/lazyobs/config.yaml`;
 `%AppData%\lazyobs\config.yaml` on Windows):
 

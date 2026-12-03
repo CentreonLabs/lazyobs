@@ -86,6 +86,16 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		label      string
 		sessionKey string // what the saved session belongs to
 	)
+	if !opts.demo && a.needsOnboarding() {
+		switch outcome, err := a.onboard(ctx); {
+		case err != nil:
+			return err
+		case outcome == onboardQuit:
+			return nil
+		case outcome == onboardDemo:
+			opts.demo = true
+		}
+	}
 	if opts.demo {
 		seed := uint64(time.Now().UnixNano()) //nolint:gosec // seed only
 		f, ft := fake.NewLogs(seed, nil), fake.NewTraces(seed, nil)
