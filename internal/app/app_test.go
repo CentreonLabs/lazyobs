@@ -240,7 +240,7 @@ func startWithSplash(t *testing.T, d time.Duration) *uitest.Driver {
 		app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
 		app.Tab{Title: "Traces", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})},
 	)
-	root.SetSplash(func(w, h int) string { return fmt.Sprintf("splash %dx%d", w, h) }, d)
+	root.SetSplash(func(w, h int, _ time.Duration) string { return fmt.Sprintf("splash %dx%d", w, h) }, d, 0)
 	return uitest.New(t, root, 100, 20)
 }
 
@@ -253,6 +253,22 @@ func TestSplashCoversTheScreenUntilAKeyPress(t *testing.T) {
 	root := d.Model.(*app.Model)
 	if s := d.Screen(); strings.Contains(s, "splash") || !strings.Contains(s, "1 Logs") || root.Active() != 0 {
 		t.Errorf("active = %d, screen:\n%s", root.Active(), s)
+	}
+}
+
+func TestAnimatedSplashGetsTheElapsedTime(t *testing.T) {
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("demo", th, app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})})
+	root.SetSplash(func(_, _ int, at time.Duration) string { return "frame at " + at.String() }, time.Hour, time.Minute)
+	d := uitest.New(t, root, 80, 10) // frames of a minute: the driver gives up on them
+	if s := d.Screen(); !strings.HasPrefix(s, "frame at 0s") {
+		t.Fatalf("first frame:\n%s", s)
+	}
+	_, _ = root.Update(app.SplashFrame())
+	_, _ = root.Update(app.SplashFrame())
+	if s := d.Screen(); !strings.HasPrefix(s, "frame at 2m0s") {
+		t.Errorf("after two frames:\n%s", s)
 	}
 }
 

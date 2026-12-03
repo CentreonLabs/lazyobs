@@ -28,6 +28,8 @@ type Session struct {
 type file struct {
 	Version  int                `json:"version"`
 	Sessions map[string]Session `json:"sessions"`
+	// Splash is the startup animation played last, so that they take turns.
+	Splash string `json:"splash,omitempty"`
 }
 
 // Store reads and writes the state file.
@@ -63,15 +65,35 @@ func (s Store) Load(key string) (sess Session, ok bool, err error) {
 
 // Save stores the session under key, keeping the other ones.
 func (s Store) Save(key string, sess Session) error {
+	return s.update(func(f *file) {
+		if f.Sessions == nil {
+			f.Sessions = map[string]Session{}
+		}
+		f.Sessions[key] = sess
+	})
+}
+
+// LastSplash returns the startup animation played last, if any.
+func (s Store) LastSplash() string {
+	f, err := s.read()
+	if err != nil {
+		return ""
+	}
+	return f.Splash
+}
+
+// SetLastSplash records the startup animation just played.
+func (s Store) SetLastSplash(name string) error {
+	return s.update(func(f *file) { f.Splash = name })
+}
+
+func (s Store) update(change func(*file)) error {
 	f, err := s.read()
 	if err != nil {
 		f = &file{} // unreadable: start over rather than never saving again
 	}
-	if f.Sessions == nil {
-		f.Sessions = map[string]Session{}
-	}
+	change(f)
 	f.Version = version
-	f.Sessions[key] = sess
 	b, err := json.MarshalIndent(f, "", "  ")
 	if err != nil {
 		return fmt.Errorf("session: %w", err)
