@@ -31,6 +31,7 @@ func testApp(t *testing.T, cfg string) *app {
 	return &app{
 		env: config.Env{Getenv: func(k string) string { return vars[k] }},
 		out: &bytes.Buffer{}, err: &bytes.Buffer{},
+		interactive: func() bool { return true },
 		keychain: func(dir string) keychain.Keychain {
 			return keychain.Keychain{GOOS: "plan9", Dir: dir, LookPath: func(string) (string, error) { return "", errors.New("none") }}
 		},
@@ -149,5 +150,13 @@ func TestSettingsRemoveTheLastOrganization(t *testing.T) {
 	}
 	if !a.needsOnboarding() {
 		t.Error("no organization left")
+	}
+}
+
+func TestNoOnboardingWithoutATerminal(t *testing.T) {
+	a := testApp(t, filepath.Join(t.TempDir(), "config.yaml"))
+	a.interactive = func() bool { return false }
+	if a.needsOnboarding() {
+		t.Error("a script must get the error, not a form")
 	}
 }
