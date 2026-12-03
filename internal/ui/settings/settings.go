@@ -45,9 +45,9 @@ type Options struct {
 	// SetURL saves the API URL of the organization and reopens it.
 	SetURL func(url string) tea.Cmd
 	// TokenForm returns the form replacing the token; once done, Reopen
-	// opens the organization again with it.
+	// opens the organization again with it, telling where it is.
 	TokenForm func() *connect.Model
-	Reopen    func() tea.Cmd
+	Reopen    func(where string) tea.Cmd
 	// Remove forgets the organization (after a confirmation).
 	Remove func() tea.Cmd
 }
@@ -91,9 +91,9 @@ func (m *Model) usable(i int) bool { return i >= orgItems || m.opts.Org != nil }
 // Update implements app.Modal.
 func (m *Model) Update(msg tea.Msg) (app.Modal, tea.Cmd) {
 	if m.form != nil {
-		switch msg.(type) {
+		switch msg := msg.(type) {
 		case connect.DoneMsg:
-			return nil, m.opts.Reopen()
+			return nil, m.opts.Reopen(msg.Where)
 		case connect.CancelMsg:
 			m.form = nil
 			return m, nil

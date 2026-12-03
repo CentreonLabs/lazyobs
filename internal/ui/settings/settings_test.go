@@ -39,7 +39,12 @@ func newHarness(org *Org) *harness {
 				Connect: func(context.Context, connect.Request) (string, error) { return "keychain", nil },
 			})
 		},
-		Reopen: func() tea.Cmd { h.reopens++; return nil },
+		Reopen: func(where string) tea.Cmd {
+			if where == "keychain" {
+				h.reopens++
+			}
+			return nil
+		},
 		Remove: func() tea.Cmd { h.removed++; return nil },
 	})
 	return h

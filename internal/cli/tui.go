@@ -38,6 +38,7 @@ type tuiOptions struct {
 	fresh    bool // ignore the saved session
 	noSplash bool
 	splash   string // overrides the splash setting of the configuration
+	notice   string // shown in the status bar once started
 	query    string
 	rng      string
 }
@@ -73,7 +74,8 @@ const (
 type switchTo struct {
 	context string
 	demo    bool
-	onboard bool // no organization left: ask for one
+	onboard bool   // no organization left: ask for one
+	notice  string // shown once reopened
 }
 
 func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
@@ -95,7 +97,7 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		// The picked organization is now the current context: drop what
 		// the command line pinned, and the animation.
 		a.overrides.Context, a.overrides.Org, a.overrides.URL = "", "", ""
-		opts = tuiOptions{demo: next.demo, noSplash: true}
+		opts = tuiOptions{demo: next.demo, noSplash: true, notice: next.notice}
 	}
 }
 
@@ -234,6 +236,9 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)
+	}
+	if opts.notice != "" {
+		root.Notify(tui.LevelInfo, "%s", opts.notice)
 	}
 	_, runErr := tea.NewProgram(root, tea.WithContext(ctx)).Run()
 	fmt.Fprint(os.Stdout, tui.ClearTabTitle()) // Bubble Tea clears the window title only

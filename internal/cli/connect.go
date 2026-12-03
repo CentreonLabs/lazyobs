@@ -180,6 +180,9 @@ func (a *app) orgPicker(th *theme.Theme, current string, demo bool) func() tui.M
 				}
 				return tui.Exit(switchTo{context: name})
 			},
+			Added: func(name, org, where string) tea.Cmd {
+				return tui.Exit(switchTo{context: name, notice: fmt.Sprintf("connected to %s; its API token is in the %s", org, where)})
+			},
 			OpenDemo: func() tea.Cmd { return tui.Exit(switchTo{demo: true}) },
 		})
 	}
@@ -227,13 +230,13 @@ func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current strin
 		if !ok {
 			return settings.New(opts)
 		}
-		reopen := func() tea.Cmd { return tui.Exit(switchTo{context: current}) }
+		reopen := func(notice string) tea.Cmd { return tui.Exit(switchTo{context: current, notice: notice}) }
 		opts.Org = &settings.Org{Name: current, Org: c.Org, URL: c.URL, TokenWhere: tokenWhere(c)}
 		opts.SetURL = func(url string) tea.Cmd {
 			if err := config.SetContext(path, current, config.ContextUpdate{URL: &url}); err != nil {
 				return tui.Notify(tui.LevelError, "could not save the URL: %v", err)
 			}
-			return reopen()
+			return reopen("API URL of " + current + " saved: " + orDefault(url, config.DefaultURL))
 		}
 		opts.TokenForm = func() *connect.Model {
 			return connect.New(connect.Options{
@@ -245,7 +248,9 @@ func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current strin
 				},
 			})
 		}
-		opts.Reopen = reopen
+		opts.Reopen = func(where string) tea.Cmd {
+			return reopen("API token of " + current + " checked and saved in the " + where)
+		}
 		opts.Remove = func() tea.Cmd {
 			kc := a.keychain(filepath.Join(filepath.Dir(path), "tokens"))
 			saved := keychain.Saved{TokenCommand: c.TokenCommand, TokenFile: config.ExpandHome(c.TokenFile)}
@@ -263,4 +268,11 @@ func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current strin
 		}
 		return settings.New(opts)
 	}
+}
+
+func orDefault(v, def string) string {
+	if v == "" {
+		return def + " (default)"
+	}
+	return v
 }

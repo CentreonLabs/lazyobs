@@ -33,7 +33,11 @@ func newHarness(current string, demo bool) *harness {
 				Connect: func(context.Context, connect.Request) (string, error) { return "keychain", nil },
 			})
 		},
-		Switch:   func(name string) tea.Cmd { h.switched = append(h.switched, name); return nil },
+		Switch: func(name string) tea.Cmd { h.switched = append(h.switched, name); return nil },
+		Added: func(name, _, where string) tea.Cmd {
+			h.switched = append(h.switched, name+" ("+where+")")
+			return nil
+		},
 		OpenDemo: func() tea.Cmd { h.demo++; return nil },
 	})
 	return h
@@ -110,7 +114,7 @@ func TestPickerAddsAnOrganization(t *testing.T) {
 	h.keys("tab")
 	h.send(tea.PasteMsg{Content: "tok"})
 	h.keys("enter")
-	if len(h.switched) != 1 || h.switched[0] != "newco" || h.m != nil {
+	if len(h.switched) != 1 || h.switched[0] != "newco (keychain)" || h.m != nil {
 		t.Errorf("a saved organization opens: %v", h.switched)
 	}
 }

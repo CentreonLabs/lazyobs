@@ -259,10 +259,20 @@ func (m *Model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tea.Quit
 	}
 	if m.modal != nil {
-		if cmd, handled := m.updateModal(msg); handled {
+		cmd, handled := m.updateModal(msg)
+		if handled {
 			return m, cmd
 		}
+		// The window's answer to a message the views get too (an async
+		// result) must not be lost.
+		model, rest := m.updateViews(msg)
+		return model, tea.Batch(cmd, rest)
 	}
+	return m.updateViews(msg)
+}
+
+// updateViews handles the messages of the interface itself.
+func (m *Model) updateViews(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
