@@ -440,3 +440,30 @@ func TestContextMenu(t *testing.T) {
 		t.Errorf("result = %v", root.Result())
 	}
 }
+
+// asyncModal answers a background result with a command, like a form whose
+// check is over.
+type asyncModal struct{}
+
+type checkedMsg struct{}
+
+func (a asyncModal) Update(msg tea.Msg) (app.Modal, tea.Cmd) {
+	if _, ok := msg.(checkedMsg); ok {
+		return nil, app.Exit("reopen")
+	}
+	return a, nil
+}
+
+func (asyncModal) Box(int, int) string { return "form" }
+
+func TestModalAnswersToBackgroundResultsAreKept(t *testing.T) {
+	src := fake.NewLogs(42, func() time.Time { return now })
+	th := theme.New(true)
+	root := app.New("demo", th, app.Tab{Title: "Logs", View: logsview.New(logsview.Options{Source: src, Histogram: src, Theme: th, Now: func() time.Time { return now }})})
+	d := uitest.New(t, root, 80, 20)
+	d.Send(app.OpenModalMsg{Modal: asyncModal{}})
+	d.Send(checkedMsg{})
+	if root.Result() != "reopen" {
+		t.Errorf("the window's command was lost: result = %v", root.Result())
+	}
+}

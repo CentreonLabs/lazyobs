@@ -31,6 +31,9 @@ type File struct {
 	// Splash is the startup animation: rotate (the default: each in turn),
 	// off, or the name of one.
 	Splash string `yaml:"splash,omitempty"`
+	// LogoFont tells whether the terminal draws the Centreon logo font: auto
+	// (the default: when it is installed), on or off.
+	LogoFont string `yaml:"logo-font,omitempty"`
 }
 
 // Context is one named connection profile. At most one token source may be set.

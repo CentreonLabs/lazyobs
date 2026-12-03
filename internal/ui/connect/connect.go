@@ -40,6 +40,9 @@ type Options struct {
 	Connect func(ctx context.Context, r Request) (where string, err error)
 	// Cancellable forms close with esc; OfferDemo adds ctrl+d for the demo.
 	Cancellable, OfferDemo bool
+	// Prefill fills the form, e.g. to replace the token of an organization
+	// (its token is ignored): the token field then has the focus.
+	Prefill *Request
 }
 
 // DoneMsg is sent once the organization is checked and saved.
@@ -105,6 +108,12 @@ func New(opts Options) *Model {
 	m.inputs[fieldName].Placeholder = "the organization code"
 	m.inputs[fieldURL].Placeholder = opts.DefaultURL
 	m.inputs[fieldOrg].Focus()
+	if p := opts.Prefill; p != nil {
+		m.inputs[fieldOrg].SetValue(p.Org)
+		m.inputs[fieldName].SetValue(p.Name)
+		m.inputs[fieldURL].SetValue(p.URL)
+		m.move(fieldToken - fieldOrg)
+	}
 	return m
 }
 

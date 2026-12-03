@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"go.yaml.in/yaml/v3"
 )
@@ -68,6 +69,47 @@ func SetContext(path, name string, u ContextUpdate) error {
 		}
 		return nil
 	})
+}
+
+// SetSetting sets a top-level setting such as splash; an empty value removes
+// it (back to the default).
+func SetSetting(path, key, value string) error {
+	if key == "contexts" || key == "current-context" {
+		return fmt.Errorf("%s is not a setting", key)
+	}
+	return edit(path, func(root *yaml.Node) error {
+		setOpt(root, key, &value)
+		return nil
+	})
+}
+
+// DeleteContext removes a context. When it was the current one, the first
+// remaining context (by name) becomes current, or none. It returns the new
+// current context.
+func DeleteContext(path, name string) (current string, err error) {
+	err = edit(path, func(root *yaml.Node) error {
+		contexts := mapGet(root, "contexts")
+		if contexts == nil || mapGet(contexts, name) == nil {
+			return fmt.Errorf("context %q not found in %s", name, path)
+		}
+		mapDelete(contexts, name)
+		cur := mapGet(root, "current-context")
+		if cur != nil && cur.Value != name {
+			current = cur.Value
+			return nil
+		}
+		var names []string
+		for i := 0; i+1 < len(contexts.Content); i += 2 {
+			names = append(names, contexts.Content[i].Value)
+		}
+		sort.Strings(names)
+		if len(names) > 0 {
+			current = names[0]
+		}
+		setOpt(root, "current-context", &current)
+		return nil
+	})
+	return current, err
 }
 
 // edit loads path as a YAML document (or starts an empty one), applies fn and

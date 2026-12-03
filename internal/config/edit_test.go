@@ -81,3 +81,46 @@ func TestSetContextUpdates(t *testing.T) {
 		t.Error("comment lost")
 	}
 }
+
+func TestSetSettingAndDeleteContext(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	for _, name := range []string{"b", "a", "c"} {
+		org := "org-" + name
+		if err := config.SetContext(path, name, config.ContextUpdate{Org: &org}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := config.UseContext(path, "b"); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.SetSetting(path, "splash", "matrix"); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.SetSetting(path, "contexts", "x"); err == nil {
+		t.Error("contexts is not a setting")
+	}
+	cur, err := config.DeleteContext(path, "c") // not the current one
+	if err != nil || cur != "b" {
+		t.Fatalf("cur = %q, %v", cur, err)
+	}
+	cur, err = config.DeleteContext(path, "b") // the current one: the first left
+	if err != nil || cur != "a" {
+		t.Fatalf("cur = %q, %v", cur, err)
+	}
+	f, _, err := config.ReadFile(path)
+	if err != nil || f.Splash != "matrix" || f.CurrentContext != "a" || len(f.Contexts) != 1 {
+		t.Fatalf("file = %+v, %v", f, err)
+	}
+	if cur, err = config.DeleteContext(path, "a"); err != nil || cur != "" {
+		t.Fatalf("last one: %q, %v", cur, err)
+	}
+	if err := config.SetSetting(path, "splash", ""); err != nil {
+		t.Fatal(err)
+	}
+	if f, _, _ := config.ReadFile(path); f.Splash != "" || f.CurrentContext != "" {
+		t.Errorf("file = %+v", f)
+	}
+	if _, err := config.DeleteContext(path, "nope"); err == nil {
+		t.Error("unknown context")
+	}
+}

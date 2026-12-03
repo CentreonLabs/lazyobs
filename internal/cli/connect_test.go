@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	tui "github.com/CentreonLabs/lazyobs/internal/app"
 	"github.com/CentreonLabs/lazyobs/internal/config"
 	"github.com/CentreonLabs/lazyobs/internal/keychain"
@@ -100,6 +102,54 @@ func TestOrgPickerSwitchSavesTheCurrentContext(t *testing.T) {
 	f, _, err := config.ReadFile(cfg)
 	if err != nil || f.CurrentContext != "b" {
 		t.Errorf("current-context = %q, %v", f.CurrentContext, err)
+	}
+}
+
+func TestSettingsRemoveTheLastOrganization(t *testing.T) {
+	dir := t.TempDir()
+	cfg := filepath.Join(dir, "config.yaml")
+	tokens := filepath.Join(dir, "tokens")
+	if err := os.MkdirAll(tokens, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	mine := filepath.Join(dir, "my-own-token") // not saved by lazyobs: kept
+	_ = os.WriteFile(mine, []byte("x"), 0o600)
+	_ = os.WriteFile(filepath.Join(tokens, "a"), []byte("x"), 0o600)
+	if err := os.WriteFile(cfg, []byte("current-context: a\ncontexts:\n  a:\n    org: org-a\n    token-file: "+filepath.Join(tokens, "a")+"\n  b:\n    org: org-b\n    token-file: "+mine+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	a := testApp(t, cfg)
+	remove := func(name string) tui.ExitMsg {
+		t.Helper()
+		w := a.settingsWindow(context.Background(), theme.New(true), name)()
+		for _, k := range []string{"j", "j", "enter", "y"} {
+			var cmd tea.Cmd
+			w, cmd = w.Update(uitest.Key(k))
+			if cmd != nil {
+				msg, ok := cmd().(tui.ExitMsg)
+				if !ok {
+					t.Fatalf("msg = %#v", cmd())
+				}
+				return msg
+			}
+		}
+		t.Fatal("no exit")
+		return tui.ExitMsg{}
+	}
+	if got := remove("a"); got.Result != (switchTo{context: "b"}) {
+		t.Errorf("after a: %#v", got)
+	}
+	if _, err := os.Stat(filepath.Join(tokens, "a")); !os.IsNotExist(err) {
+		t.Error("the token file saved by lazyobs should go")
+	}
+	if got := remove("b"); got.Result != (switchTo{onboard: true}) {
+		t.Errorf("after b: %#v", got)
+	}
+	if _, err := os.Stat(mine); err != nil {
+		t.Error("a token file of the user must stay")
+	}
+	if !a.needsOnboarding() {
+		t.Error("no organization left")
 	}
 }
 

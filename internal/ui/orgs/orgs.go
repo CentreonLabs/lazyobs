@@ -30,8 +30,10 @@ type Options struct {
 	Demo    bool
 	// NewForm returns the form adding an organization.
 	NewForm func() *connect.Model
-	// Switch opens the organization named name, Open the demo.
+	// Switch opens the organization named name, Added one just added (its
+	// token kept in where), OpenDemo the demo.
 	Switch   func(name string) tea.Cmd
+	Added    func(name, org, where string) tea.Cmd
 	OpenDemo func() tea.Cmd
 }
 
@@ -71,7 +73,7 @@ func (m *Model) Update(msg tea.Msg) (app.Modal, tea.Cmd) {
 		switch msg := msg.(type) {
 		case connect.DoneMsg:
 			// Saved and made current: open it.
-			return nil, m.opts.Switch(msg.Name)
+			return nil, m.opts.Added(msg.Name, msg.Org, msg.Where)
 		case connect.CancelMsg:
 			m.form = nil
 			return m, nil
