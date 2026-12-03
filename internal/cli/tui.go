@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math/rand/v2"
 	"os"
 	"time"
 
@@ -39,8 +40,11 @@ type tuiOptions struct {
 	rng      string
 }
 
-// splashTime is how long the logo shows at startup, unless a key is pressed.
-const splashTime = 3500 * time.Millisecond
+// The startup screen: the log rain, unless a key is pressed.
+const (
+	splashTime  = splash.RainLength
+	splashFrame = 50 * time.Millisecond
+)
 
 // logSource is what the logs view needs from a backend.
 type logSource interface {
@@ -186,7 +190,10 @@ func (a *app) runTUI(ctx context.Context, opts tuiOptions) error {
 		root.SetLogo(logoGlyphs)
 	}
 	if !opts.noSplash {
-		root.SetSplash(func(w, h int, _ time.Duration) string { return splash.View(th, w, h, version.Version) }, splashTime, 0)
+		tip := splash.Tips[rand.IntN(len(splash.Tips))] //nolint:gosec // not for security
+		root.SetSplash(func(w, h int, at time.Duration) string {
+			return splash.LogRain(th, w, h, version.Version, tip, at)
+		}, splashTime, splashFrame)
 	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)
