@@ -40,6 +40,9 @@ type Options struct {
 	Connect func(ctx context.Context, r Request) (where string, err error)
 	// Cancellable forms close with esc; OfferDemo adds ctrl+d for the demo.
 	Cancellable, OfferDemo bool
+	// TokenStore says where the token goes ("the macOS Keychain", "a file
+	// only you can read..."), so that the form tells the truth.
+	TokenStore string
 	// Prefill fills the form, e.g. to replace the token of an organization
 	// (its token is ignored): the token field then has the focus.
 	Prefill *Request
@@ -269,7 +272,11 @@ func (m *Model) Box(maxWidth int) string {
 			rows = append(rows, t.ErrorText.Render(strings.TrimRight(l, " ")))
 		}
 	default:
-		rows = append(rows, t.Dim.Render("The token is kept in the system keychain, never in the configuration."))
+		store := m.opts.TokenStore
+		if store == "" {
+			store = "the system keychain"
+		}
+		rows = append(rows, t.Dim.Render("The token goes to "+store+", never into the configuration."))
 	}
 	hints := []string{"enter connect", "tab next field"}
 	if m.opts.Cancellable {

@@ -73,6 +73,7 @@ UI conventions:
 ## Conventions
 
 - All code, comments, docs and commits in English; inclusive terminology.
+- Tokens entered in the interface go to the system keychain (`internal/keychain`): macOS Keychain or Linux Secret Service through their CLI tools, fed on **stdin** (never argv), read back by a `token-command`; the Windows Credential Manager through advapi32, read back by lazyobs (`token-keychain`), tested for real by the `test-windows` CI job. Without a keychain: a 0600 file, in clear; the form says so.
 - **Never print, log or embed the token.** It lives in `config.Secret` whose `String`/`GoString`/`LogValue`/`MarshalJSON` redact it; only the HTTP transport reads the raw value. Tests assert the token never leaks into errors or output.
 - The API client must stay mockable: consumers depend on `obs` interfaces, never on `*api.Client` directly. Client tests use `httptest` with anonymized fixtures.
 - No logging to stdout/stderr while the TUI runs; use `log/slog` to a file behind `--debug`.

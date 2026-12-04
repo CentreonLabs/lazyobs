@@ -1,7 +1,8 @@
 // Package keychain keeps API tokens in the system keychain: the macOS
-// Keychain, or the Secret Service on Linux (secret-tool). The configuration
-// then only holds a token-command that reads the token back. Without a
-// keychain, tokens go to files only their owner can read.
+// Keychain or the Secret Service on Linux (secret-tool), read back by a
+// token-command, or the Windows Credential Manager, read back by lazyobs
+// itself (token-keychain). Without a keychain, tokens go to files only their
+// owner can read, in clear.
 //
 // Tokens never appear on a command line, where other users could see them
 // with ps: they are given to the keychain tools on their standard input.
@@ -27,9 +28,45 @@ const Service = "lazyobs"
 // Saved tells the configuration how to read a token back: one of the two
 // is set.
 type Saved struct {
-	TokenCommand string // the token is in the keychain
-	TokenFile    string // the token is in this file (mode 0600)
-	Where        string // for the user: "macOS Keychain", ...
+	TokenCommand  string // the token is in the keychain, read by this command
+	TokenKeychain string // the token is in the Windows Credential Manager, under this name
+	TokenFile     string // the token is in this file (mode 0600)
+	Where         string // for the user: "macOS Keychain", ...
+}
+
+// CredentialStore is the Windows Credential Manager; tests replace it.
+type CredentialStore interface {
+	Write(target, user string, secret []byte) error
+	Read(target string) ([]byte, error)
+	Delete(target string) error
+}
+
+type winCred struct{}
+
+func (winCred) Write(target, user string, secret []byte) error {
+	return writeCredential(target, user, secret)
+}
+func (winCred) Read(target string) ([]byte, error) { return readCredential(target) }
+func (winCred) Delete(target string) error         { return deleteCredential(target) }
+
+// ErrNotFound means no token is saved under that name.
+var ErrNotFound = errors.New("no token saved under that name")
+
+// credentialTarget names the Credential Manager entry of an account.
+func credentialTarget(account string) string { return Service + ":" + account }
+
+// ReadCredential returns the token saved in the Windows Credential Manager
+// under account (a token-keychain of the configuration).
+func ReadCredential(account string) (secret.String, error) {
+	return readCredentialFrom(winCred{}, account)
+}
+
+func readCredentialFrom(store CredentialStore, account string) (secret.String, error) {
+	b, err := store.Read(credentialTarget(account))
+	if err != nil {
+		return secret.String{}, fmt.Errorf("Windows Credential Manager, %s: %w", account, err) //nolint:staticcheck // a proper name
+	}
+	return secret.New(strings.TrimSpace(string(b))), nil
 }
 
 // Keychain stores tokens. Run, LookPath and Dir are injected for tests.
@@ -40,11 +77,13 @@ type Keychain struct {
 	LookPath func(name string) (string, error)
 	// Dir holds the token files when there is no keychain.
 	Dir string
+	// Credentials is the Windows Credential Manager.
+	Credentials CredentialStore
 }
 
 // System is the keychain of this machine; token files go to dir.
 func System(goos, dir string) Keychain {
-	return Keychain{GOOS: goos, Run: run, LookPath: exec.LookPath, Dir: dir}
+	return Keychain{GOOS: goos, Run: run, LookPath: exec.LookPath, Dir: dir, Credentials: winCred{}}
 }
 
 func run(ctx context.Context, stdin, name string, args ...string) ([]byte, error) {
@@ -84,10 +123,36 @@ func (k Keychain) Save(ctx context.Context, account string, token secret.String)
 	switch {
 	case k.GOOS == "darwin":
 		return k.saveMacOS(ctx, account, token)
+	case k.GOOS == "windows":
+		return k.saveWindows(account, token)
 	case k.GOOS == "linux" && k.has("secret-tool"):
 		return k.saveSecretService(ctx, account, token)
 	}
 	return k.saveFile(account, token)
+}
+
+// Destination says where Save would put a token, for the user.
+func (k Keychain) Destination() (where string, keychain bool) {
+	switch {
+	case k.GOOS == "darwin":
+		return "macOS Keychain", true
+	case k.GOOS == "windows":
+		return "Windows Credential Manager", true
+	case k.GOOS == "linux" && k.has("secret-tool"):
+		return "Secret Service", true
+	}
+	return "a file only you can read", false
+}
+
+func (k Keychain) saveWindows(account string, token secret.String) (Saved, error) {
+	if err := k.Credentials.Write(credentialTarget(account), account, []byte(token.Reveal())); err != nil {
+		return Saved{}, fmt.Errorf("windows credential manager: %w", err)
+	}
+	got, err := readCredentialFrom(k.Credentials, account)
+	if err != nil || got.Reveal() != token.Reveal() {
+		return Saved{}, errors.New("windows credential manager: the token could not be saved")
+	}
+	return Saved{TokenKeychain: account, Where: "Windows Credential Manager"}, nil
 }
 
 func (k Keychain) has(tool string) bool {
@@ -145,6 +210,8 @@ func (k Keychain) Forget(ctx context.Context, account string, saved Saved) error
 	mac := "security find-generic-password -s " + Service + " -a " + account + " -w"
 	linux := "secret-tool lookup service " + Service + " account " + account
 	switch {
+	case saved.TokenKeychain == account:
+		return k.Credentials.Delete(credentialTarget(account))
 	case saved.TokenCommand == mac:
 		_, err := k.Run(ctx, "", "security", "delete-generic-password", "-s", Service, "-a", account)
 		return err

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/CentreonLabs/lazyobs/internal/keychain"
 	"github.com/CentreonLabs/lazyobs/internal/secret"
 )
 
@@ -52,6 +53,9 @@ type Env struct {
 
 // OSEnv is the real process environment.
 var OSEnv = Env{Getenv: os.Getenv, RunCommand: runShell}
+
+// readKeychain reads a token-keychain; tests replace it.
+var readKeychain = keychain.ReadCredential
 
 // ErrNotConfigured means no organization or token could be found.
 var ErrNotConfigured = errors.New("lazyobs is not configured")
@@ -111,13 +115,13 @@ func Resolve(ctx context.Context, o Overrides, env Env) (*Resolved, error) {
 
 func (r *Resolved) loadContextToken(ctx context.Context, cur Context, env Env) error {
 	sources := 0
-	for _, set := range []bool{!cur.Token.IsZero(), cur.TokenFile != "", cur.TokenCommand != ""} {
+	for _, set := range []bool{!cur.Token.IsZero(), cur.TokenFile != "", cur.TokenCommand != "", cur.TokenKeychain != ""} {
 		if set {
 			sources++
 		}
 	}
 	if sources > 1 {
-		return fmt.Errorf("context %q sets more than one of token, token-file and token-command", r.Context)
+		return fmt.Errorf("context %q sets more than one of token, token-file, token-command and token-keychain", r.Context)
 	}
 
 	switch {
@@ -136,6 +140,12 @@ func (r *Resolved) loadContextToken(ctx context.Context, cur Context, env Env) e
 		if open, mode := tooOpen(path); open {
 			r.Warnings = append(r.Warnings, fmt.Sprintf("token file %s has mode %04o; run: chmod 600 %s", path, mode, path))
 		}
+	case cur.TokenKeychain != "":
+		tok, err := readKeychain(cur.TokenKeychain)
+		if err != nil {
+			return fmt.Errorf("context %q: %w", r.Context, err)
+		}
+		r.Token, r.TokenSource = tok, "Windows Credential Manager"
 	case cur.TokenCommand != "":
 		cctx, cancel := context.WithTimeout(ctx, tokenCommandTimeout)
 		defer cancel()

@@ -232,11 +232,18 @@ only that level when the terminal forwards it.
 ## Organizations and settings
 
 **First start:** without any configuration, lazyobs asks for the code of your organization and an
-API token (masked as you type, or pasted), checks them against the platform and saves them: the
-token goes to the system keychain (macOS Keychain, or the Secret Service through `secret-tool` on
-Linux; a file only you can read otherwise), handed to the keychain tools on their standard input so
-that it never shows on a command line, and the configuration only holds the command that reads it
-back.
+API token (masked as you type, or pasted), checks them against the platform and saves them. The
+token goes to the system keychain, never into the configuration:
+
+- **macOS:** the Keychain; the configuration holds the `token-command` that reads it back. The
+  token is handed to the `security` tool on its standard input, so it never shows on a command
+  line.
+- **Windows:** the Credential Manager (encrypted by Windows for your session, listed in Control
+  Panel › Credential Manager); the configuration holds its name, `token-keychain`.
+- **Linux:** the Secret Service through `secret-tool`, when installed (GNOME Keyring, KWallet...).
+- **Otherwise** (Linux without a keychain, such as a server): a file only you can read, in
+  `~/.config/lazyobs/tokens`, **in clear**. The form says where the token will go before you save
+  it.
 
 **Several organizations:** `o` (or a click on the organization, top right) lists the saved ones.
 `enter` opens another one: lazyobs saves the tabs of the current organization, reopens on the
@@ -259,7 +266,7 @@ contexts:
   prod:
     url: https://api.euwest1.obs.mycentreon.com # optional, this is the default
     org: my-org
-    token-command: security find-generic-password -s lazyobs -a prod -w # or token-file: / token:
+    token-command: security find-generic-password -s lazyobs -a prod -w # or token-keychain:, token-file:, token:
 splash: rotate # startup animation: rotate (each in turn), invaders, logo, matrix or off
 logo-font: auto # Centreon logo in the header: auto (when its font is installed), on or off
 update-check: true # say when a new release is out

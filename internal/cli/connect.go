@@ -56,9 +56,12 @@ func (a *app) connectOrg(ctx context.Context, r connect.Request) (string, error)
 	if r.URL != "" {
 		u.URL = &r.URL
 	}
-	if saved.TokenCommand != "" {
+	switch {
+	case saved.TokenCommand != "":
 		u.TokenCommand = &saved.TokenCommand
-	} else {
+	case saved.TokenKeychain != "":
+		u.TokenKeychain = &saved.TokenKeychain
+	default:
 		u.TokenFile = &saved.TokenFile
 	}
 	if err := config.SetContext(path, r.Name, u); err != nil {
@@ -97,7 +100,8 @@ func (a *app) onboard(ctx context.Context) (onboarding, error) {
 	th := theme.New(true)
 	m := &onboardModel{theme: th}
 	m.form = connect.New(connect.Options{
-		Theme: th, DefaultURL: config.DefaultURL, OfferDemo: true, Connect: a.connectOrg,
+		TokenStore: a.tokenStore(a.configPath()),
+		Theme:      th, DefaultURL: config.DefaultURL, OfferDemo: true, Connect: a.connectOrg,
 	})
 	if _, err := tea.NewProgram(m, tea.WithContext(ctx)).Run(); err != nil &&
 		!errors.Is(err, tea.ErrProgramKilled) && !errors.Is(err, tea.ErrInterrupted) {
@@ -172,7 +176,8 @@ func (a *app) orgPicker(th *theme.Theme, current string, demo bool) func() tui.M
 			Theme: th, Entries: entries, Current: current, Demo: demo,
 			NewForm: func() *connect.Model {
 				return connect.New(connect.Options{
-					Theme: th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
+					TokenStore: a.tokenStore(a.configPath()),
+					Theme:      th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
 					Exists: func(name string) bool { _, ok := f.Contexts[name]; return ok },
 				})
 			},
@@ -197,6 +202,8 @@ func tokenWhere(c config.Context) string {
 		return "macOS Keychain"
 	case strings.HasPrefix(c.TokenCommand, "secret-tool lookup"):
 		return "Secret Service"
+	case c.TokenKeychain != "":
+		return "Windows Credential Manager"
 	case c.TokenCommand != "":
 		return "output of: " + c.TokenCommand
 	case c.TokenFile != "":
@@ -242,7 +249,8 @@ func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current strin
 		}
 		opts.TokenForm = func() *connect.Model {
 			return connect.New(connect.Options{
-				Theme: th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
+				TokenStore: a.tokenStore(path),
+				Theme:      th, DefaultURL: config.DefaultURL, Cancellable: true, Connect: a.connectOrg,
 				Prefill: &connect.Request{Name: current, Org: c.Org, URL: c.URL},
 				Exists: func(name string) bool {
 					_, taken := f.Contexts[name]
@@ -255,7 +263,7 @@ func (a *app) settingsWindow(ctx context.Context, th *theme.Theme, current strin
 		}
 		opts.Remove = func() tea.Cmd {
 			kc := a.keychain(filepath.Join(filepath.Dir(path), "tokens"))
-			saved := keychain.Saved{TokenCommand: c.TokenCommand, TokenFile: config.ExpandHome(c.TokenFile)}
+			saved := keychain.Saved{TokenCommand: c.TokenCommand, TokenKeychain: c.TokenKeychain, TokenFile: config.ExpandHome(c.TokenFile)}
 			if err := kc.Forget(ctx, current, saved); err != nil {
 				return tui.Notify(tui.LevelError, "could not remove the token of %s: %v", current, err)
 			}
@@ -277,4 +285,13 @@ func orDefault(v, def string) string {
 		return def + " (default)"
 	}
 	return v
+}
+
+// tokenStore says where a token entered in the interface goes.
+func (a *app) tokenStore(configPath string) string {
+	where, inKeychain := a.keychain(filepath.Join(filepath.Dir(configPath), "tokens")).Destination()
+	if inKeychain {
+		return "the " + where
+	}
+	return where + " (no system keychain found)"
 }

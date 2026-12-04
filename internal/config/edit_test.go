@@ -1,6 +1,8 @@
 package config_test
 
 import (
+	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -8,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/CentreonLabs/lazyobs/internal/config"
+	"github.com/CentreonLabs/lazyobs/internal/secret"
 )
 
 func ptr(s string) *string { return &s }
@@ -122,5 +125,43 @@ func TestSetSettingAndDeleteContext(t *testing.T) {
 	}
 	if _, err := config.DeleteContext(path, "nope"); err == nil {
 		t.Error("unknown context")
+	}
+}
+
+func TestTokenKeychain(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	org, file, kc := "acme", "/tmp/token", "prod"
+	if err := config.SetContext(path, "prod", config.ContextUpdate{Org: &org, TokenFile: &file}); err != nil {
+		t.Fatal(err)
+	}
+	if err := config.SetContext(path, "prod", config.ContextUpdate{TokenKeychain: &kc}); err != nil {
+		t.Fatal(err)
+	}
+	f, _, err := config.ReadFile(path)
+	if c := f.Contexts["prod"]; err != nil || c.TokenKeychain != "prod" || c.TokenFile != "" {
+		t.Fatalf("context = %+v, %v", c, err)
+	}
+	defer config.SetReadKeychain(func(account string) (secret.String, error) {
+		if account != "prod" {
+			return secret.String{}, errors.New("not found")
+		}
+		return secret.New("kc-token"), nil
+	})()
+	env := config.Env{Getenv: func(k string) string {
+		if k == config.EnvConfig {
+			return path
+		}
+		return ""
+	}}
+	r, err := config.Resolve(context.Background(), config.Overrides{}, env)
+	if err != nil || r.Token.Reveal() != "kc-token" || r.TokenSource != "Windows Credential Manager" {
+		t.Fatalf("resolved %+v, %v", r, err)
+	}
+	// Back to a file: the keychain entry goes from the configuration.
+	if err := config.SetContext(path, "prod", config.ContextUpdate{TokenFile: &file}); err != nil {
+		t.Fatal(err)
+	}
+	if f, _, _ := config.ReadFile(path); f.Contexts["prod"].TokenKeychain != "" {
+		t.Error("one token source at a time")
 	}
 }

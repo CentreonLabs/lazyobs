@@ -42,9 +42,24 @@ jobs:
       - name: Test
         run: go test -race -count=1 ./...
 
+  # The Windows Credential Manager, for real: only a Windows runner has one.
+  test-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Test the token storage
+        run: |
+          go test -count=1 ./internal/keychain/...
+          go test -count=1 -run TokenKeychain ./internal/config/...
+
   build:
     runs-on: ubuntu-latest
-    needs: [lint, test]
+    needs: [lint, test, test-windows]
     strategy:
       fail-fast: false
       matrix:
