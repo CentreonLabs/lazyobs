@@ -4,6 +4,13 @@ A terminal UI for the Centreon observability platform (formerly Centreon Log Man
 spirit of lazygit, lazydocker and k9s: search, follow and investigate your logs, traces, alerts and
 dashboards without leaving the terminal.
 
+> **A community project, not a Centreon product.** lazyobs is a [CentreonLabs](https://github.com/CentreonLabs)
+> project, made available to the community as is. It is not officially supported by Centreon: no
+> support, no service level, no warranty. Questions, ideas and fixes are welcome in the
+> [issues](https://github.com/CentreonLabs/lazyobs/issues); report vulnerabilities to
+> [security@centreon.com](mailto:security@centreon.com). For the Centreon observability platform
+> itself, use the official Centreon support channels.
+
 ![Logs with their timeline and top values](docs/screenshots/logs.svg)
 
 | Trace waterfall                                                 | Service map                                          |
@@ -344,4 +351,8 @@ until the end of the retention period.
 
 ## License
 
-[Apache License 2.0](LICENSE)
+[GNU Affero General Public License v3.0](LICENSE), like the other CentreonLabs projects. Versions
+up to v1.0.0 were released under the Apache License 2.0.
+
+Centreon, its name and its logo (including the logo font in `assets/fonts`) are trademarks of
+Centreon: the license covers the code, not the trademarks.
