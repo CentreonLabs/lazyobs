@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -98,11 +99,16 @@ func TestFileFallback(t *testing.T) {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(saved.TokenFile)
-	if err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("token file %s: %v %v", saved.TokenFile, info, err)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if dirInfo, _ := os.Stat(dir); dirInfo.Mode().Perm() != 0o700 {
-		t.Errorf("token dir mode %v", dirInfo.Mode().Perm())
+	if runtime.GOOS != "windows" { // no Unix modes there
+		if info.Mode().Perm() != 0o600 {
+			t.Errorf("token file mode %v", info.Mode().Perm())
+		}
+		if dirInfo, _ := os.Stat(dir); dirInfo.Mode().Perm() != 0o700 {
+			t.Errorf("token dir mode %v", dirInfo.Mode().Perm())
+		}
 	}
 	if b, _ := os.ReadFile(saved.TokenFile); strings.TrimSpace(string(b)) != token {
 		t.Error("token file content")
@@ -170,5 +176,66 @@ func TestForgetOnlyWhatLazyobsSaved(t *testing.T) {
 	}
 	if _, err := os.Stat(s.TokenFile); !os.IsNotExist(err) {
 		t.Errorf("token file still there: %v", err)
+	}
+}
+
+// fakeCreds is a Credential Manager in memory.
+type fakeCreds map[string][]byte
+
+func (f fakeCreds) Write(target, _ string, s []byte) error {
+	f[target] = append([]byte(nil), s...)
+	return nil
+}
+
+func (f fakeCreds) Read(target string) ([]byte, error) {
+	b, ok := f[target]
+	if !ok {
+		return nil, ErrNotFound
+	}
+	return b, nil
+}
+func (f fakeCreds) Delete(target string) error { delete(f, target); return nil }
+
+func TestWindowsCredentialManager(t *testing.T) {
+	creds := fakeCreds{}
+	k := Keychain{GOOS: "windows", Run: (&fake{}).run, LookPath: noTool, Credentials: creds}
+	if where, ok := k.Destination(); where != "Windows Credential Manager" || !ok {
+		t.Errorf("destination = %q %v", where, ok)
+	}
+	saved, err := k.Save(context.Background(), "prod", secret.New(token))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if saved.TokenKeychain != "prod" || saved.TokenCommand != "" || saved.TokenFile != "" || string(creds["lazyobs:prod"]) != token {
+		t.Fatalf("saved = %+v, creds = %v", saved, creds)
+	}
+	got, err := readCredentialFrom(creds, "prod")
+	if err != nil || got.Reveal() != token {
+		t.Fatalf("read = %v", err)
+	}
+	if err := k.Forget(context.Background(), "prod", saved); err != nil || len(creds) != 0 {
+		t.Fatalf("forget: %v, %v", err, creds)
+	}
+	if _, err := readCredentialFrom(creds, "prod"); !errors.Is(err, ErrNotFound) || strings.Contains(err.Error(), token) {
+		t.Errorf("read after forget: %v", err)
+	}
+}
+
+func TestDestination(t *testing.T) {
+	for _, tc := range []struct {
+		goos   string
+		look   func(string) (string, error)
+		where  string
+		secure bool
+	}{
+		{"darwin", noTool, "macOS Keychain", true},
+		{"linux", hasTool, "Secret Service", true},
+		{"linux", noTool, "a file only you can read", false},
+		{"freebsd", hasTool, "a file only you can read", false},
+	} {
+		where, secure := Keychain{GOOS: tc.goos, LookPath: tc.look}.Destination()
+		if where != tc.where || secure != tc.secure {
+			t.Errorf("%s: %q %v", tc.goos, where, secure)
+		}
 	}
 }

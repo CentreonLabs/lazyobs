@@ -108,6 +108,16 @@ func TestConnectErrors(t *testing.T) {
 	}
 }
 
+func TestSaysWhereTheTokenGoes(t *testing.T) {
+	h := newHarness(Options{TokenStore: "a file only you can read (no system keychain found)"})
+	if s := h.screen(); !strings.Contains(s, "The token goes to a file only you can read (no system keychain found),") {
+		t.Errorf("message:\n%s", s)
+	}
+	if s := newHarness(Options{TokenStore: "the Windows Credential Manager"}).screen(); !strings.Contains(s, "goes to the Windows Credential Manager,") {
+		t.Errorf("message:\n%s", s)
+	}
+}
+
 func TestCancelAndDemo(t *testing.T) {
 	h := newHarness(Options{})
 	h.keys("esc", "ctrl+d")

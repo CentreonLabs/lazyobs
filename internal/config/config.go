@@ -45,6 +45,8 @@ type Context struct {
 	Token        secret.String `yaml:"token,omitempty"`
 	TokenFile    string        `yaml:"token-file,omitempty"`
 	TokenCommand string        `yaml:"token-command,omitempty"`
+	// TokenKeychain names a token in the Windows Credential Manager.
+	TokenKeychain string `yaml:"token-keychain,omitempty"`
 }
 
 // Names returns the context names, sorted.

@@ -18,10 +18,11 @@ import (
 // ContextUpdate lists the fields to change in a context; nil fields are kept.
 // Setting one token source removes the other ones.
 type ContextUpdate struct {
-	URL          *string
-	Org          *string
-	TokenFile    *string
-	TokenCommand *string
+	URL           *string
+	Org           *string
+	TokenFile     *string
+	TokenCommand  *string
+	TokenKeychain *string
 }
 
 // UseContext sets current-context, which must name an existing context.
@@ -54,15 +55,20 @@ func SetContext(path, name string, u ContextUpdate) error {
 		}
 		setOpt(ctx, "url", u.URL)
 		setOpt(ctx, "org", u.Org)
-		if u.TokenFile != nil {
-			mapDelete(ctx, "token")
-			mapDelete(ctx, "token-command")
-			setOpt(ctx, "token-file", u.TokenFile)
-		}
-		if u.TokenCommand != nil {
-			mapDelete(ctx, "token")
-			mapDelete(ctx, "token-file")
-			setOpt(ctx, "token-command", u.TokenCommand)
+		// One token source at a time: setting one removes the others.
+		for _, src := range []struct {
+			key string
+			v   *string
+		}{{"token-file", u.TokenFile}, {"token-command", u.TokenCommand}, {"token-keychain", u.TokenKeychain}} {
+			if src.v == nil {
+				continue
+			}
+			for _, other := range []string{"token", "token-file", "token-command", "token-keychain"} {
+				if other != src.key {
+					mapDelete(ctx, other)
+				}
+			}
+			setOpt(ctx, src.key, src.v)
 		}
 		if cur := mapGet(root, "current-context"); cur == nil || cur.Value == "" {
 			mapSet(root, "current-context", scalar(name))
