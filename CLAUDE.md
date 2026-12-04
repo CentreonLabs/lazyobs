@@ -5,7 +5,7 @@ observability platform (formerly Centreon Log Management). Spirit: lazygit / k9s
 Logs are the first signal; traces and metrics must plug in without refactoring.
 
 - Module and repository: `github.com/CentreonLabs/lazyobs` (public)
-- License: Apache-2.0
+- License: AGPL-3.0, as the CentreonLabs organization asks (Apache-2.0 up to v1.0.0). A community project: not supported by Centreon, as the README says up front.
 - Go: version pinned in `go.mod` (toolchain auto-download)
 
 ## Commands
