@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/CentreonLabs/lazyobs/internal/api"
+	"github.com/CentreonLabs/lazyobs/internal/api/cim"
 	"github.com/CentreonLabs/lazyobs/internal/config"
 )
 
@@ -65,7 +66,7 @@ func newConfigCommand(a *app) *cobra.Command {
 }
 
 func newSetContextCommand(a *app) *cobra.Command {
-	var url, org, tokenFile, tokenCommand string
+	var url, org, tokenFile, tokenCommand, kind, caFile string
 	cmd := &cobra.Command{
 		Use:   "set-context NAME",
 		Short: "Create or update a context",
@@ -76,7 +77,8 @@ The token itself is never passed on the command line (it would land in the
 shell history): store it in a file readable only by you and use --token-file,
 or fetch it from a password manager with --token-command.`,
 		Example: `  lazyobs config set-context prod --org my-org --token-file ~/.config/lazyobs/token
-  lazyobs config set-context prod --token-command "op read op://vault/lazyobs/token"`,
+  lazyobs config set-context prod --token-command "op read op://vault/lazyobs/token"
+  lazyobs config set-context lab --kind infra --url https://centreon.example.com --token-file ~/.config/lazyobs/lab-token`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if cmd.Flags().Changed("token-file") && cmd.Flags().Changed("token-command") {
@@ -91,6 +93,10 @@ or fetch it from a password manager with --token-command.`,
 			}
 			u.URL, u.Org = changed("url", &url), changed("org", &org)
 			u.TokenFile, u.TokenCommand = changed("token-file", &tokenFile), changed("token-command", &tokenCommand)
+			if cmd.Flags().Changed("kind") && kind != config.KindObservability && kind != config.KindInfra {
+				return fmt.Errorf("--kind must be infra, or empty for observability: %q", kind)
+			}
+			u.Kind, u.CAFile = changed("kind", &kind), changed("ca-file", &caFile)
 			if err := config.SetContext(a.configPath(), args[0], u); err != nil {
 				return err
 			}
@@ -104,6 +110,8 @@ or fetch it from a password manager with --token-command.`,
 	f.StringVar(&org, "org", "", "organization code")
 	f.StringVar(&tokenFile, "token-file", "", "file containing the API token")
 	f.StringVar(&tokenCommand, "token-command", "", "command printing the API token")
+	f.StringVar(&kind, "kind", "", "platform: infra for Centreon Infra Monitoring, empty for observability")
+	f.StringVar(&caFile, "ca-file", "", "PEM file of an internal certificate authority to trust")
 	return cmd
 }
 
@@ -166,6 +174,9 @@ func (a *app) check(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	if r.Kind == config.KindInfra {
+		return a.checkInfra(ctx, r)
+	}
 	client, err := api.New(r.URL, r.Org, r.Token)
 	if err != nil {
 		return err
@@ -187,4 +198,21 @@ func orNone(s string) string {
 		return "<none>"
 	}
 	return s
+}
+
+// checkInfra reads one resource of a Centreon Infra Monitoring platform.
+func (a *app) checkInfra(ctx context.Context, r *config.Resolved) error {
+	client, err := cim.New(r.URL, r.Token, cim.Options{CAFile: r.CAFile})
+	if err != nil {
+		return err
+	}
+	ctx, cancel := context.WithTimeout(ctx, checkTimeout)
+	defer cancel()
+	began := time.Now()
+	if _, _, err := client.Resources(ctx, cim.ResourceQuery{Limit: 1}); err != nil {
+		return fmt.Errorf("cannot read the resources of %s: %w", r.URL, err)
+	}
+	v, _ := client.Version(ctx)
+	fmt.Fprintf(a.out, "OK: Centreon %s reachable at %s (%s)\n", orNone(v), r.URL, time.Since(began).Round(time.Millisecond))
+	return nil
 }

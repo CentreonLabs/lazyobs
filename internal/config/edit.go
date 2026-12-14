@@ -23,6 +23,8 @@ type ContextUpdate struct {
 	TokenFile     *string
 	TokenCommand  *string
 	TokenKeychain *string
+	Kind          *string
+	CAFile        *string
 }
 
 // UseContext sets current-context, which must name an existing context.
@@ -53,8 +55,10 @@ func SetContext(path, name string, u ContextUpdate) error {
 			ctx = &yaml.Node{Kind: yaml.MappingNode}
 			mapSet(contexts, name, ctx)
 		}
+		setOpt(ctx, "kind", u.Kind)
 		setOpt(ctx, "url", u.URL)
 		setOpt(ctx, "org", u.Org)
+		setOpt(ctx, "ca-file", u.CAFile)
 		// One token source at a time: setting one removes the others.
 		for _, src := range []struct {
 			key string

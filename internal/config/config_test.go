@@ -214,3 +214,41 @@ func TestDefaultPath(t *testing.T) {
 		t.Errorf("DefaultPath = %q", got)
 	}
 }
+
+func TestResolveInfra(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.yaml")
+	writeFile(t, path, `contexts:
+  lab:
+    kind: infra
+    url: https://centreon.example.com/centreon
+    token-command: get-token
+    ca-file: ~/lab-ca.pem
+  nourl:
+    kind: infra
+    token-command: get-token
+  odd:
+    kind: metrics
+    token-command: get-token
+current-context: lab
+`, 0o600)
+	e := env(map[string]string{"HOME": "/home/me"})
+	r, err := config.Resolve(context.Background(), config.Overrides{ConfigPath: path}, e)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Kind != config.KindInfra || r.Org != "" || r.URL != "https://centreon.example.com/centreon" || r.Token.Reveal() != "cmd-token-value" {
+		t.Errorf("resolved = %+v", r)
+	}
+	if !strings.HasSuffix(r.CAFile, "lab-ca.pem") || strings.HasPrefix(r.CAFile, "~") {
+		t.Errorf("ca-file = %q", r.CAFile)
+	}
+	// An infra context has no default URL: the platform is the user's.
+	_, err = config.Resolve(context.Background(), config.Overrides{ConfigPath: path, Context: "nourl"}, e)
+	if !errors.Is(err, config.ErrNotConfigured) || !strings.Contains(err.Error(), "url of the Centreon platform") {
+		t.Errorf("no url: %v", err)
+	}
+	if _, err = config.Resolve(context.Background(), config.Overrides{ConfigPath: path, Context: "odd"}, e); err == nil || !strings.Contains(err.Error(), `unknown kind "metrics"`) {
+		t.Errorf("unknown kind: %v", err)
+	}
+}

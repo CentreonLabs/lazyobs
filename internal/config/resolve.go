@@ -33,6 +33,8 @@ type Resolved struct {
 	ConfigPath  string
 	ConfigFound bool
 	Context     string // name of the context in use, empty when none
+	Kind        string // KindObservability or KindInfra
+	CAFile      string // extra trusted certificates, if any
 	URL         string
 	Org         string
 	Token       secret.String
@@ -87,9 +89,17 @@ func Resolve(ctx context.Context, o Overrides, env Env) (*Resolved, error) {
 	}
 	ctxSource := "context " + r.Context
 
+	r.Kind, r.CAFile = cur.Kind, ExpandHome(cur.CAFile)
+	if r.Kind != KindObservability && r.Kind != KindInfra {
+		return nil, fmt.Errorf("context %q: unknown kind %q (infra, or none for observability)", r.Context, r.Kind)
+	}
+	defaultURL := value{DefaultURL, "default"}
+	if r.Kind == KindInfra {
+		defaultURL = value{} // an infra platform has no default address
+	}
 	r.URL, r.URLSource = pick(
 		value{o.URL, "flag --url"}, value{env.Getenv(EnvURL), "env " + EnvURL},
-		value{cur.URL, ctxSource}, value{DefaultURL, "default"})
+		value{cur.URL, ctxSource}, defaultURL)
 	r.Org, r.OrgSource = pick(
 		value{o.Org, "flag --org"}, value{env.Getenv(EnvOrg), "env " + EnvOrg}, value{cur.Org, ctxSource})
 
@@ -99,6 +109,12 @@ func Resolve(ctx context.Context, o Overrides, env Env) (*Resolved, error) {
 		return nil, err
 	}
 
+	if r.Kind == KindInfra {
+		if r.URL == "" || r.Token.IsZero() {
+			return r, fmt.Errorf("%w: context %q needs the url of the Centreon platform and an API token", ErrNotConfigured, r.Context)
+		}
+		return r, nil
+	}
 	if r.Org == "" || r.Token.IsZero() {
 		var missing []string
 		if r.Org == "" {

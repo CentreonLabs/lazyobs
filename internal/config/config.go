@@ -38,8 +38,20 @@ type File struct {
 	UpdateCheck *bool `yaml:"update-check,omitempty"`
 }
 
+// Kinds of platform a context opens.
+const (
+	KindObservability = ""      // the observability platform (organizations), the default
+	KindInfra         = "infra" // a Centreon Infra Monitoring platform
+)
+
 // Context is one named connection profile. At most one token source may be set.
 type Context struct {
+	// Kind is the platform: empty for observability, infra for Centreon
+	// Infra Monitoring (which has no organization code, and needs a URL).
+	Kind string `yaml:"kind,omitempty"`
+	// CAFile is a PEM bundle trusted besides the system certificates, for
+	// platforms behind an internal certificate authority.
+	CAFile       string        `yaml:"ca-file,omitempty"`
 	URL          string        `yaml:"url,omitempty"`
 	Org          string        `yaml:"org"`
 	Token        secret.String `yaml:"token,omitempty"`

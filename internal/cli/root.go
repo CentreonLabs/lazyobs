@@ -68,6 +68,7 @@ context of the configuration file.`,
 	f.StringVar(&a.overrides.URL, "url", "", "API base URL (overrides the context)")
 
 	root.Flags().BoolVar(&tui.demo, "demo", false, "explore synthetic data without connecting to the platform")
+	root.Flags().BoolVar(&tui.demoInfra, "demo-infra", false, "explore a synthetic Centreon Infra Monitoring platform")
 	root.Flags().BoolVar(&tui.fresh, "fresh", false, "start a new session instead of reopening the last one's tabs")
 	root.Flags().BoolVar(&tui.noSplash, "no-splash", false, "start without the startup animation")
 	root.Flags().StringVar(&tui.splash, "splash", "", "startup animation: invaders, logo, matrix, rotate (each in turn) or off")
