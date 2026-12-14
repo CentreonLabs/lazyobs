@@ -31,14 +31,16 @@ Dependency direction: `ui → app → engine → obs ← source → api`. `inter
 | `internal/obs/logs`       | Log domain: `Record`, `Severity`, dedup fingerprint                                                                                          |
 | `internal/obs/alerts`     | Alerting domain: rules, current status, acks, downtimes (`Reader`)                                                                           |
 | `internal/obs/dashboards` | Dashboards domain: dashboards, widgets on a 24-column grid, graph queries (`Reader`)                                                         |
+| `internal/obs/resources`  | Infra Monitoring domain: hosts and services, status, soft/hard state, worst-first order (`Reader`)                                           |
 | `internal/api`            | Hand-written HTTP client (DTOs, errors, auth); fixtures in `testdata/`                                                                       |
+| `internal/api/cim`        | Client of the Centreon Infra Monitoring REST API (`/centreon/api/latest`), for contexts of `kind: infra`                                     |
 | `internal/source/remote`  | Adapts `api` to `obs` interfaces                                                                                                             |
 | `internal/source/fake`    | Synthetic data source (tests, `--demo`); `cmd/lazyobs-seed` + `internal/seed` replay it to a real org over OTLP                              |
 | `internal/engine`         | UI-free logic: pager (offset → time-window), live tail (poll + dedup)                                                                        |
 | `internal/config`         | Contexts, env/flag overrides, `Secret` type                                                                                                  |
 | `internal/app`            | Root Bubble Tea model, signal registry (`SignalView`)                                                                                        |
 | `internal/session`        | Saved sessions (tabs per context) in `$XDG_STATE_HOME/lazyobs/state.json`; tab contents are opaque JSON owned by the view (`logsview.State`) |
-| `internal/ui`             | Theme, keymaps, `uitest` headless driver, per-signal views (`ui/views/logsview`, `tracesview`, `alertsview`, `dashview`)                     |
+| `internal/ui`             | Theme, keymaps, `uitest` headless driver, per-signal views (`ui/views/logsview`, `tracesview`, `alertsview`, `dashview`, `resourcesview`)    |
 
 Adding a signal = domain type in `obs/<signal>`, mapping in `api/`, `remote` searcher, view in `ui/views/<signal>`, register it in `app`.
 

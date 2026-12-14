@@ -34,14 +34,15 @@ import (
 
 // tuiOptions are the flags of the root command.
 type tuiOptions struct {
-	demo     bool
-	fresh    bool // ignore the saved session
-	noSplash bool
-	splash   string // overrides the splash setting of the configuration
-	notice   string // shown in the status bar once started
-	reopened bool   // after a switch of organization
-	query    string
-	rng      string
+	demo      bool
+	fresh     bool // ignore the saved session
+	noSplash  bool
+	splash    string // overrides the splash setting of the configuration
+	notice    string // shown in the status bar once started
+	demoInfra bool   // the demo of a Centreon Infra Monitoring platform
+	reopened  bool   // after a switch of organization
+	query     string
+	rng       string
 }
 
 // splashFrame is the redraw period of the startup animations.
@@ -123,6 +124,9 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 		label      string
 		sessionKey string // what the saved session belongs to
 	)
+	if opts.demoInfra {
+		return a.runInfraSession(ctx, opts, nil)
+	}
 	current := ""
 	if opts.demo {
 		seed := uint64(time.Now().UnixNano()) //nolint:gosec // seed only
@@ -139,6 +143,9 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 		r, err := a.resolve(ctx)
 		if err != nil {
 			return nil, err
+		}
+		if r.Kind == config.KindInfra {
+			return a.runInfraSession(ctx, opts, r)
 		}
 		client, err := api.New(r.URL, r.Org, r.Token)
 		if err != nil {
@@ -222,36 +229,10 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 		tui.Tab{Title: "Metrics"},
 	)
 	root.SetActive(signal)
-	cfg, _, err := config.ReadFile(a.configPath())
-	if err != nil {
-		cfg = nil
-	}
-	if cfg != nil && hostLogoFont(a.env.Getenv, cfg.LogoFont) {
-		root.SetLogo(logoGlyphs)
-	}
-	if !opts.reopened { // once per run
-		if cmd := updateCheck(ctx, version.Version, a.updateCheckEnabled(cfg), store, time.Now(), latestRelease); cmd != nil {
-			root.Start(cmd)
-		}
-	}
-	root.SetContextMenu(a.orgPicker(th, current, opts.demo))
-	root.SetSettings(a.settingsWindow(ctx, th, current))
-	if anim, ok, err := a.pickSplash(opts, store); err != nil {
-		return nil, err
-	} else if ok {
-		tip := splash.Tips[rand.IntN(len(splash.Tips))] //nolint:gosec // not for security
-		root.SetSplash(func(w, h int, at time.Duration) string {
-			return anim.Frame(th, w, h, version.Version, tip, at)
-		}, anim.Length, splashFrame)
-	}
 	if notice != "" {
 		root.Notify(noticeLevel, "%s", notice)
 	}
-	if opts.notice != "" {
-		root.Notify(tui.LevelInfo, "%s", opts.notice)
-	}
-	_, runErr := tea.NewProgram(root, tea.WithContext(ctx)).Run()
-	fmt.Fprint(os.Stdout, tui.ClearTabTitle()) // Bubble Tea clears the window title only
+	runErr := a.runRoot(ctx, root, th, opts, store, current)
 
 	// Save even after an interrupt: the state is in memory either way.
 	logState := snapshotTabs(logsSet, (*logsview.Model).Snapshot)
@@ -267,6 +248,46 @@ func (a *app) runSession(ctx context.Context, opts tuiOptions) (*switchTo, error
 			break
 		}
 	}
+	return endSession(root, runErr)
+}
+
+// runRoot runs the interface of a session: what every kind of platform
+// shares (logo, update check, organization list, settings, startup
+// animation, notices), then the program itself.
+func (a *app) runRoot(ctx context.Context, root *tui.Model, th *theme.Theme, opts tuiOptions, store session.Store, current string) error {
+	cfg, _, err := config.ReadFile(a.configPath())
+	if err != nil {
+		cfg = nil
+	}
+	if cfg != nil && hostLogoFont(a.env.Getenv, cfg.LogoFont) {
+		root.SetLogo(logoGlyphs)
+	}
+	if !opts.reopened { // once per run
+		if cmd := updateCheck(ctx, version.Version, a.updateCheckEnabled(cfg), store, time.Now(), latestRelease); cmd != nil {
+			root.Start(cmd)
+		}
+	}
+	root.SetContextMenu(a.orgPicker(th, current, opts.demo))
+	root.SetSettings(a.settingsWindow(ctx, th, current))
+	if anim, ok, err := a.pickSplash(opts, store); err != nil {
+		return err
+	} else if ok {
+		tip := splash.Tips[rand.IntN(len(splash.Tips))] //nolint:gosec // not for security
+		root.SetSplash(func(w, h int, at time.Duration) string {
+			return anim.Frame(th, w, h, version.Version, tip, at)
+		}, anim.Length, splashFrame)
+	}
+	if opts.notice != "" {
+		root.Notify(tui.LevelInfo, "%s", opts.notice)
+	}
+	_, err = tea.NewProgram(root, tea.WithContext(ctx)).Run()
+	fmt.Fprint(os.Stdout, tui.ClearTabTitle()) // Bubble Tea clears the window title only
+	return err
+}
+
+// endSession tells what follows a session: an error, another organization,
+// or nothing (quit).
+func endSession(root *tui.Model, runErr error) (*switchTo, error) {
 	if runErr != nil && !errors.Is(runErr, tea.ErrProgramKilled) && !errors.Is(runErr, tea.ErrInterrupted) {
 		return nil, runErr
 	}

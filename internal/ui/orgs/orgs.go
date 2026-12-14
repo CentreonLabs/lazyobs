@@ -19,6 +19,7 @@ import (
 // Entry is a saved organization (a context of the configuration).
 type Entry struct {
 	Name, Org, URL string
+	Infra          bool // a Centreon Infra Monitoring platform
 }
 
 // Options configures the picker.
@@ -153,7 +154,11 @@ func (m *Model) Box(width, height int) string {
 		if !m.opts.Demo && e.Name == m.opts.Current {
 			mark = t.Key.Render("●")
 		}
-		text := draw.Fit(e.Name, nameW) + "  " + t.Dim.Render(draw.Fit(e.Org, orgW))
+		org := e.Org
+		if e.Infra {
+			org = "infra"
+		}
+		text := draw.Fit(e.Name, nameW) + "  " + t.Dim.Render(draw.Fit(org, orgW))
 		if e.URL != "" {
 			text += t.Dim.Render("  " + e.URL)
 		}

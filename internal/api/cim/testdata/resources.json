@@ -1,0 +1,574 @@
+{
+    "result": [
+        {
+            "uuid": "h15",
+            "duration": "28m 12s",
+            "last_check": "2m 16s",
+            "short_type": "h",
+            "id": 15,
+            "type": "host",
+            "name": "lazyobs-unreachable",
+            "alias": "Unreachable test host for lazyobs",
+            "fqdn": "nonexistent.invalid",
+            "host_id": 15,
+            "service_id": null,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": null,
+            "status": {
+                "code": 1,
+                "name": "DOWN",
+                "severity_code": 1
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": true,
+            "is_in_flapping": false,
+            "percent_state_change": 5.06579,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:36:29+01:00",
+            "tries": "1/5 (H)",
+            "information": "check_icmp: Failed to resolve nonexistent.invalid: Name or service not known",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/15",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/15/timeline",
+                    "status_graph": null,
+                    "performance_graph": null,
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/15/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/15/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/15/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/15/check",
+                    "metrics": null
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60101&o=c&host_id=15",
+                    "logs": "/centreon/main.php?p=20301&h=15",
+                    "reporting": "/centreon/main.php?p=307&host=15"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s30",
+            "duration": "48m 7s",
+            "last_check": "3m 7s",
+            "short_type": "s",
+            "id": 30,
+            "type": "service",
+            "name": "TCP-connections",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 30,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:16:34+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK: Total connections: 10",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/30",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/30/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/30/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/30/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/30/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/30/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/30/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/30/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/30/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=30",
+                    "logs": "/centreon/main.php?p=20301&svc=14_30",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=30"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s29",
+            "duration": "48m 57s",
+            "last_check": "1m 36s",
+            "short_type": "s",
+            "id": 29,
+            "type": "service",
+            "name": "CPU",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 29,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:15:44+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK: 4 CPU(s) average usage is 3.00 %",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/29",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/29/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/29/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/29/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/29/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/29/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/29/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/29/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/29/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=29",
+                    "logs": "/centreon/main.php?p=20301&svc=14_29",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=29"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s26",
+            "duration": "49m 47s",
+            "last_check": "1m 36s",
+            "short_type": "s",
+            "id": 26,
+            "type": "service",
+            "name": "Ping",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 26,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:14:54+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK - 127.0.0.1: rta 0.166ms lost 0%",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/26",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/26/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/26/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/26/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/26/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/26/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/26/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/26/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/26/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=26",
+                    "logs": "/centreon/main.php?p=20301&svc=14_26",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=26"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s25",
+            "duration": "50m 37s",
+            "last_check": "37s",
+            "short_type": "s",
+            "id": 25,
+            "type": "service",
+            "name": "Memory",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 25,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": true,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:14:04+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK: Ram Total: 7.74 GB Used (-buffers/cache): 1.22 GB (15.75%) Free: 6.52 GB (84.25%), Buffer: 228.69 MB, Cached: 2.99 GB, Shared: 33.03 MB",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/25",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/25/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/25/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/25/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/25/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/25/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/25/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/25/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/25/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=25",
+                    "logs": "/centreon/main.php?p=20301&svc=14_25",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=25"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s24",
+            "duration": "51m 27s",
+            "last_check": "1m 27s",
+            "short_type": "s",
+            "id": 24,
+            "type": "service",
+            "name": "Load",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 24,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:13:14+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK: Load average: 0.31, 0.21, 0.23",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/24",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/24/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/24/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/24/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/24/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/24/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/24/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/24/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/24/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=24",
+                    "logs": "/centreon/main.php?p=20301&svc=14_24",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=24"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14",
+            "duration": "52m 17s",
+            "last_check": "3m 7s",
+            "short_type": "h",
+            "id": 14,
+            "type": "host",
+            "name": "Centreon-Server",
+            "alias": "Monitoring Server",
+            "fqdn": "127.0.0.1",
+            "host_id": 14,
+            "service_id": null,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": null,
+            "status": {
+                "code": 0,
+                "name": "UP",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:12:24+01:00",
+            "tries": "1/5 (H)",
+            "information": "OK - 127.0.0.1: rta 0.805ms lost 0%",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/timeline",
+                    "status_graph": null,
+                    "performance_graph": null,
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/check",
+                    "metrics": null
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60101&o=c&host_id=14",
+                    "logs": "/centreon/main.php?p=20301&h=14",
+                    "reporting": "/centreon/main.php?p=307&host=14"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        },
+        {
+            "uuid": "h14-s19",
+            "duration": "52m 17s",
+            "last_check": "2m 17s",
+            "short_type": "s",
+            "id": 19,
+            "type": "service",
+            "name": "Disk-/",
+            "alias": null,
+            "fqdn": null,
+            "host_id": 14,
+            "service_id": 19,
+            "icon": null,
+            "monitoring_server_name": "Central",
+            "parent": {
+                "uuid": "h14",
+                "id": 14,
+                "name": "Centreon-Server",
+                "type": "host",
+                "short_type": "h",
+                "status": {
+                    "code": 0,
+                    "name": "UP",
+                    "severity_code": 5
+                },
+                "alias": "Monitoring Server",
+                "fqdn": "127.0.0.1",
+                "monitoring_server_name": null,
+                "extra": []
+            },
+            "status": {
+                "code": 0,
+                "name": "OK",
+                "severity_code": 5
+            },
+            "is_in_downtime": false,
+            "is_acknowledged": false,
+            "is_in_flapping": false,
+            "percent_state_change": 0,
+            "has_active_checks_enabled": true,
+            "has_passive_checks_enabled": false,
+            "last_status_change": "2026-12-14T11:12:24+01:00",
+            "tries": "1/3 (H)",
+            "information": "OK: All storages are ok",
+            "performance_data": null,
+            "is_notification_enabled": false,
+            "severity": null,
+            "links": {
+                "endpoints": {
+                    "details": "/centreon/api/latest/monitoring/resources/hosts/14/services/19",
+                    "timeline": "/centreon/api/latest/monitoring/hosts/14/services/19/timeline",
+                    "status_graph": "/centreon/api/latest/monitoring/hosts/14/services/19/metrics/status",
+                    "performance_graph": "/centreon/api/latest/monitoring/hosts/14/services/19/metrics/performance",
+                    "acknowledgement": "/centreon/api/latest/monitoring/hosts/14/services/19/acknowledgements?limit=1",
+                    "downtime": "/centreon/api/latest/monitoring/hosts/14/services/19/downtimes?search=%7B%22%24and%22:%5B%7B%22start_time%22:%7B%22%24lt%22:1797246281%7D,%22end_time%22:%7B%22%24gt%22:1797246281%7D,%220%22:%7B%22%24or%22:%7B%22is_cancelled%22:%7B%22%24neq%22:1%7D,%22deletion_time%22:%7B%22%24gt%22:1797246281%7D%7D%7D%7D%5D%7D",
+                    "check": "/centreon/api/latest/monitoring/hosts/14/services/19/check",
+                    "forced_check": "/centreon/api/latest/monitoring/hosts/14/services/19/check",
+                    "metrics": "/centreon/api/latest/monitoring/hosts/14/services/19/metrics"
+                },
+                "uris": {
+                    "configuration": "/centreon/main.php?p=60201&o=c&service_id=19",
+                    "logs": "/centreon/main.php?p=20301&svc=14_19",
+                    "reporting": "/centreon/main.php?p=30702&period=yesterday&start=&end=&host_id=14&item=19"
+                },
+                "externals": {
+                    "action_url": "",
+                    "notes": {
+                        "label": "",
+                        "url": ""
+                    }
+                }
+            },
+            "extra": []
+        }
+    ],
+    "meta": {
+        "page": 1,
+        "limit": 50,
+        "search": {},
+        "sort_by": {},
+        "total": 8,
+        "is_approximate": false
+    }
+}

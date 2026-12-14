@@ -170,7 +170,7 @@ func (a *app) orgPicker(th *theme.Theme, current string, demo bool) func() tui.M
 			if url == config.DefaultURL {
 				url = ""
 			}
-			entries = append(entries, orgs.Entry{Name: name, Org: c.Org, URL: url})
+			entries = append(entries, orgs.Entry{Name: name, Org: c.Org, URL: url, Infra: c.Kind == config.KindInfra})
 		}
 		return orgs.New(orgs.Options{
 			Theme: th, Entries: entries, Current: current, Demo: demo,

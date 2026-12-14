@@ -143,6 +143,7 @@ lazyobs --range 24h --query 'severity_text:ERROR'
 lazyobs --range '2026-11-03 13:00 .. 2026-11-03 14:00'
 lazyobs --context staging                        # another saved organization
 lazyobs --demo                                   # synthetic data, no account needed
+lazyobs --demo-infra                             # a synthetic Centreon Infra Monitoring platform
 lazyobs --splash matrix                          # a given startup animation (--no-splash: none)
 ```
 
@@ -226,6 +227,28 @@ list, `y` copies its query and `t` switches the time range (the dashboard's peri
 1h, 3h, 6h, 12h, 24h, 7d). An open dashboard is read again every minute (`r` to refresh now), and
 `esc` goes back to the list. Graphs, log lists and text are supported; other widgets show as
 unsupported, graphs are drawn as lines, and dashboards are read-only.
+
+### Centreon Infra Monitoring (preview)
+
+lazyobs can also show the hosts and services of a Centreon Infra Monitoring platform (on-premises
+or cloud, tested on 26.10). Add it as a context of kind `infra`, with the address of its web
+interface and an API token (Administration › API tokens):
+
+```sh
+lazyobs config set-context lab --kind infra --url https://centreon.example.com/centreon \
+  --token-file ~/.config/lazyobs/lab-token        # --ca-file for a private certificate authority
+lazyobs config check --context lab
+lazyobs --context lab
+```
+
+The **Resources** screen lists the problems worst first: unhandled ones (down hosts, critical,
+warning and unknown services) before acknowledged ones and those in downtime. Soft states, not
+confirmed by the platform yet, are listed too, with their check count (`1/3~`). `p` switches to
+all resources, `u` hides the handled problems and `/` filters by host, service or output.
+`enter` shows the details of a resource: full output, metrics and their thresholds, last and next
+check, acknowledgement, downtimes, groups and command line. The list is read again every 30
+seconds (`r` to refresh now). This first version is read-only; graphs, the status history and
+actions (acknowledge, downtime, check) come next ([#24](https://github.com/CentreonLabs/lazyobs/issues/24)).
 
 ### Terminal notes
 
